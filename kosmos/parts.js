@@ -67,7 +67,7 @@ const Parts = (() => {
     if (c.kind === 'eng') { const e = ENG[c.eng], n = p.n || c.count; o.n = n; o.e = e; o.len = nozz(e); o.m = e.m * 1e3 * n; o.cost = e.c * n * (q.c * .5 + .5); o.need = n > 1 ? Math.sqrt(n * 1.12) * e.d * (n > 8 ? .98 : 1.02) : e.d; }
     if (c.kind === 'solid') { o.m = c.dry * 1e3; o.prop = c.prop * 1e3; }
     if (/sep$|nose|fair|shield/.test(c.kind) && p.dia && p.dia !== c.dia) { const k = (p.dia / c.dia) ** 2; o.m *= k; o.cost *= p.dia / c.dia; o.len = c.kind === 'shield' ? c.len : c.len * p.dia / c.dia; }
-    if (c.kind === 'sprop') { o.m = c.m; o.prop = c.prop; } if (p.km) o.m = p.km;
+    if (c.kind === 'sprop') { o.m = c.m; o.prop = c.prop; } if (p.km) o.m = p.km; if (p.coat && typeof Lab !== 'undefined' && Lab.TPS[p.coat]) { const T = Lab.TPS[p.coat], A = c.kind === 'tank' ? Math.PI * dia * len / 2 : isPay(c.kind) && !c.shield ? Math.PI * dia * dia * .8 : 0; o.m += T.m * A * .5; o.cost += T.c * A; }
     return o;
   }
   const kindOf = p => CAT[p.id].kind, isPay = k => /^(pay|bus|mod|sprop)$/.test(k);
@@ -75,7 +75,7 @@ const Parts = (() => {
   function block(list, q) {
     const s = { dia: 0, len: 0, dry: 0, prop: 0, cost: 0, vac: 0, sl: 0, fv: 0, fs: 0, n: 0, eng: null, vis: [], fuels: {}, land: false, fins: false, shield: false, chute: 0, solid: 0, engs: [], warn: [] }; let y = 0; const up = list.slice().reverse();
     for (const p of up) {
-      const i = info(p, q), c = i.c; if (isPay(c.kind) || c.kind === 'fair') continue; s.dry += i.m; s.cost += i.cost; s.len += i.len; const v = { k: c.kind, id: p.id, dia: i.dia, len: i.len, y, f: c.f, eng: c.eng, n: i.n, d2: i.d2 || 0, skin: p.skin, pat: p.pat, hid: p.hid }; if (p.shield) { s.shield = true; v.shield = 1; } if (p.legs) { s.land = true; s.leg = p.legs; } if (p.fins) s.fins = true; s.vis.push(v);
+      const i = info(p, q), c = i.c; if (isPay(c.kind) || c.kind === 'fair') continue; s.dry += i.m; s.cost += i.cost; s.len += i.len; const v = { k: c.kind, id: p.id, dia: i.dia, len: i.len, y, f: c.f, eng: c.eng, n: i.n, d2: i.d2 || 0, skin: p.skin, pat: p.pat, hid: p.hid }; if (p.coat) { s.shield = true; v.coat = p.coat; } if (p.shield) { s.shield = true; v.shield = 1; } if (p.legs) { s.land = true; s.leg = p.legs; } if (p.fins) s.fins = true; s.vis.push(v);
       if (c.kind !== 'sep') s.dia = Math.max(s.dia, i.dia);
       if (c.kind === 'tank') s.fuels[c.f] = (s.fuels[c.f] || 0) + i.prop;
       if (c.kind === 'eng') { const e = i.e; s.vac += e.vac * i.n * 1e3; s.sl += e.sl * i.n * 1e3; s.fv += e.vac * i.n * 1e3 / e.iv; s.fs += e.sl * i.n * 1e3 / e.is; s.n += i.n; s.eng = s.eng || c.eng; s.engs.push([c.eng, i.n]); s.need = Math.max(s.need || 0, i.need); }
@@ -94,11 +94,11 @@ const Parts = (() => {
     const top = segs[0] || [], real = !!d.real, P = { id: null, n: '', mass: 0, total: 0, cost: 0, caps: [], count: 0, crew: 0, chute: 0, legs: 0, shield: 0, look: null, inc: 0, dia: 0, len: 0, mods: [], items: [] }; let eng = null, fair = null, bus = 0, pow = 0;
     segs.forEach((g, gi) => g.forEach(p => { const i = info(p, q), c = i.c; if (c.kind === 'fair') { fair = { plain: p.plain, dia: i.dia, mass: i.m, len: i.len, cost: i.cost }; return; }
       const mods = (p.side || []).filter(x => kindOf(x) === 'mod'); mods.forEach(x => { const C = CAT[x.id]; P.mass += C.m; P.cost += C.c; P.mods.push(x.id); if (C.cap === 'pow') pow++; else if (!P.caps.includes(C.cap)) P.caps.push(C.cap); });
-      if (!isPay(c.kind)) return; P.cost += i.cost; P.items.push({ id: p.id, dia: i.dia, len: i.len, look: c.look, kind: c.kind, mods: mods.map(x => x.id) }); P.dia = Math.max(P.dia, i.dia); P.len += i.len;
+      if (!isPay(c.kind)) return; P.cost += i.cost; P.items.push({ id: p.id, dia: i.dia, len: i.len, look: c.look, kind: c.kind, mods: mods.map(x => x.id), coat: p.coat, wrap: p.wrap }); P.dia = Math.max(P.dia, i.dia); P.len += i.len;
       if (c.kind === 'bus') { bus++; P.mass += c.m; P.id = P.id || 'own'; P.n = P.n || 'Власний супутник'; P.look = P.look || 'bus'; }
       if (c.kind === 'mod') { P.mass += c.m; P.mods.push(p.id); if (c.cap === 'pow') pow++; else if (!P.caps.includes(c.cap)) P.caps.push(c.cap); }
       if (c.kind === 'sprop') { eng = eng || { prop: 0, vac: 0, isp: 318 }; eng.prop += c.prop; eng.vac += c.vac; P.mass += c.m; }
-      if (c.kind === 'pay') { P.id = P.id && P.id !== 'own' ? P.id : p.id; P.n = P.n && P.n !== 'Власний супутник' ? P.n + ' + ' + c.n : c.n; P.look = c.look; P.mass += c.m; if (c.eng) { eng = eng || { prop: 0, vac: 0, isp: c.eng[2] }; eng.prop += c.eng[0] * 1e3; eng.vac += c.eng[1]; P.mass -= c.eng[0] * 1e3; } if (c.lm) P.lm = c.lm; if (c.wings) P.wings = c.wings; if (c.piggy) P.piggy = c.piggy; if (c.cargo) P.cargo = (P.cargo || 0) + c.cargo; (c.caps || []).forEach(k => P.caps.includes(k) || P.caps.push(k)); P.count += c.count || 0; P.crew += c.crew || 0; P.chute += c.chute || 0; if (c.legs) P.legs = 1; if (c.shield) P.shield = 1; P.inc += c.inc || 0; } }));
+      if (p.coat) { P.shield = 1; if (!c.shield) { const z = info(p, q); P.mass += z.m - (c.m || 0); } } if (c.kind === 'pay') { P.id = P.id && P.id !== 'own' ? P.id : p.id; P.n = P.n && P.n !== 'Власний супутник' ? P.n + ' + ' + c.n : c.n; P.look = c.look; P.mass += c.m; if (c.eng) { eng = eng || { prop: 0, vac: 0, isp: c.eng[2] }; eng.prop += c.eng[0] * 1e3; eng.vac += c.eng[1]; P.mass -= c.eng[0] * 1e3; } if (c.lm) P.lm = c.lm; if (c.wings) P.wings = c.wings; if (c.piggy) P.piggy = c.piggy; if (c.cargo) P.cargo = (P.cargo || 0) + c.cargo; (c.caps || []).forEach(k => P.caps.includes(k) || P.caps.push(k)); P.count += c.count || 0; P.crew += c.crew || 0; P.chute += c.chute || 0; if (c.legs) P.legs = 1; if (c.shield) P.shield = 1; P.inc += c.inc || 0; } }));
     if (bus && !pow) warn.push('Супутник без живлення: додайте панелі або РІТЕГ.'); if (bus) P.inc += P.caps.length * 14 * (pow ? 1 : 0); if (bus && !pow) P.caps = []; if (!P.id) { P.mass += 0; warn.push('Немає вантажу: додайте капсулу або супутник.'); }
     // Парашути, щит і опори верхнього блоку без двигуна належать вантажу
     let list = segs; const s0 = block(top, q); if (!s0.engs.length) { P.mass += s0.dry; P.cost += s0.cost; P.chute += s0.chute; if (s0.shield) P.shield = 1; if (s0.land) P.legs = 1; P.extra = s0.vis; P.elen = s0.len; list = segs.slice(1); }
