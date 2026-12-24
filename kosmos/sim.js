@@ -309,7 +309,7 @@ const Sim = (() => {
     if (nv.do === 'land') {
       const alt = len(s.r) - b.R;
       if (nv.st === 'wait') {
-        const rp = b.R + (b.atm ? b.entry : clamp(b.R * .007, 400, 15000)); nv.rp = rp;
+        const rp = b.R + (b.atm ? b.entry : clamp(b.R * .007, 400, 15000)); nv.rp = rp; if (b.atm && !nv.up && o.rp < rp - 9000 && len(s.r) > b.R * 3.5 && dot(s.r, s.v) < 0 && deltaV(s) > 80) { nv.up = 1; nv.st = 'deorbit'; nv.min = undefined; say(s, 'Уточнюємо кут входу в атмосферу'); return {}; }
         if (o.rp <= rp * 1.0005 || !b.atm && o.rp < rp + 2000 && o.rp > rp * .999) { nv.st = 'fall'; return {}; }
         const near = o.closed && o.e > .02; if (nv.tq === undefined) { nv.tq = near && o.toAp < o.toPe ? s.t + o.toAp : s.t + 5; if (!near && o.closed) nv.tq = s.t + dayWait(s, o); } if (s.t < nv.tq) return { until: nv.tq }; nv.st = 'deorbit'; nv.min = undefined;
       }
@@ -438,8 +438,10 @@ const Sim = (() => {
     if (s.q > s.maxQ) s.maxQ = s.q; else if (s.kind === 'ship' && !s.aborted && E && s.maxQ > 8000 && s.q < s.maxQ * .93 && s.met < 300 && once(s, 'mq')) say(s, 'Max Q пройдено: ' + Math.round(s.maxQ / 1000) + ' кПа');
     if (E && s.kind === 'ship' && alt > 100e3 && once(s, 'space')) say(s, 'Лінія Кармана, 100 км: ви в космосі');
     const shield = x ? x.shield : s.pay && s.pay.shield;
-    if (s.heat > (shield ? 3e7 : 1.1e6)) return finish(s, s.kind === 'booster' ? 'Ступінь згорів в атмосфері' : shield ? 'Теплозахист не витримав: ' + b.name : 'Ракета згоріла в атмосфері');
+    if (s.kind === 'ship' && shield && s.tps && s.heat > 1e4 && b.atm) s.hl = (s.hl || 0) + s.heat * (s.t - (s.hT || s.t)) / 1e6; s.hT = s.t; if (s.kind === 'ship' && shield && s.tps && s.hl > s.tps.load && s.heat > 2e5) return finish(s, 'Теплозахист вигорів наскрізь: ' + b.name);
+    if (s.heat > (shield ? s.kind === 'ship' && s.tps ? s.tps.lim : 3e7 : 1.1e6)) return finish(s, s.kind === 'booster' ? 'Ступінь згорів в атмосфері' : shield ? 'Теплозахист не витримав: ' + b.name : 'Ракета згоріла в атмосфері');
     if (s.kind === 'ship' && E && !s.hasFair && s.pay && s.pay.id && !s.pay.crew && !s.pay.shield && s.q > 9000 && once(s, 'bare')) { s.pay.broken = 1; say(s, 'Потік зруйнував супутник: потрібен обтічник', 'warn'); }
+    if (s.strF && s.q > s.strF) return finish(s, 'Корпус не витримав навантаження');
     if (s.kind === 'ship' && !shield && s.bend > 16000 || s.kind === 'ship' && s.hasFair && s.bend > 16000) return finish(s, 'Ракету зламав потік: завеликий кут до курсу');
     if (b.gas && alt < b.atm.H) { say(s, 'Зонд передав дані з атмосфери: ' + b.name, 'good', { probe: b.id }); return finish(s, 'Тиск розчавив апарат. Поверхні тут немає'); }
     if (b.id === 'sun' && alt < 3 * b.R) return finish(s, 'Сонце розплавило апарат');

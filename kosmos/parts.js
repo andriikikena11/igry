@@ -123,8 +123,8 @@ const Parts = (() => {
     return { c, rows, dv, mass: m, H, twr: rows[0] ? rows[0].tw : 0, orbit: rows.length > 0 && need <= 0, left: need <= 0 ? left : 0, full: need <= 0 ? full : 0, short: need };
   }
   // Імовірність, що ракета відпрацює без аварії; exp — напрацювання двигунів
-  function risk(d, exp = {}, tested) {
-    const c = make(d), q = QUAL[d.q] || QUAL.std, out = []; c.stages.forEach((s, i) => { [s, s.b].forEach((x, j) => { if (!x) return; let ok = 1, soft = 0; x.engs.forEach(([k, n]) => { const r0 = ENG[k] ? ENG[k].r : .994, N = n * (j ? x.n : 1), p = (1 - r0) * q.r * 2.4 * Math.exp(-(exp[k] || 0) / 60) * (tested ? .35 : 1) + (1 - r0) * .12, one = 1 - Math.pow(1 - p, N); if (n >= 5) { soft += one; ok *= 1 - one * .12; } else ok *= 1 - one; }); out.push({ i, side: j, ok, soft: Math.min(.9, soft) }); }); }); return { list: out, ok: out.reduce((a, x) => a * x.ok, 1) };
+  function risk(d, exp = {}, tested, F = 1) {
+    const c = make(d), q = QUAL[d.q] || QUAL.std, out = []; c.stages.forEach((s, i) => { [s, s.b].forEach((x, j) => { if (!x) return; let ok = 1, soft = 0; x.engs.forEach(([k, n]) => { const r0 = ENG[k] ? ENG[k].r : .994, N = n * (j ? x.n : 1), p = (1 - r0) * q.r * 2.4 * Math.exp(-(exp[k] || 0) / 60) * (tested ? .35 : 1) + (1 - r0) * .12, one = 1 - Math.pow(1 - Math.min(.5, p * F), N); if (n >= 5) { soft += one; ok *= 1 - one * .12; } else ok *= 1 - one; }); out.push({ i, side: j, ok, soft: Math.min(.9, soft) }); }); }); return { list: out, ok: out.reduce((a, x) => a * x.ok, 1) };
   }
 
   // Готові ракети
