@@ -1,0 +1,29 @@
+// Карта Землі: висоти, вода, заселеність, країни; ціна й вигода ділянки під космодром.
+const Earth = (() => {
+  const D = Math.PI / 180, L = {}; let lands = [], ok = false;
+  const img = (f, w, h, rgb) => new Promise((res, rej) => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data; if (rgb) return res({ o: d, w, h }); const o = new Uint8Array(w * h); for (let k = 0; k < o.length; k++) o[k] = d[k * 4]; res({ o, w, h }); }; i.onerror = rej; i.src = f; });
+  async function load() { const [a, b, c, e, j] = await Promise.all([img('earth-height.jpg', 2048, 1024), img('earth-water.jpg', 2048, 1024), img('earth-night.jpg', 1024, 512), img('earth-day.jpg', 1024, 512, 1), fetch('countries.json').then(r => r.json())]); L.h = a; L.w = b; L.n = c; L.d = e; lands = j; ok = true; }
+  function bi(m, la, lo) { if (!m) return 0; const x = ((lo + 180) / 360 * m.w - .5 + m.w) % m.w, y = Math.min(m.h - 1.001, Math.max(0, (90 - la) / 180 * m.h - .5)), i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, g = (a, b) => m.o[(b * m.w) + a % m.w]; return (g(i, j) * (1 - u) + g(i + 1, j) * u) * (1 - v) + (g(i, j + 1) * (1 - u) + g(i + 1, j + 1) * u) * v; }
+  const elev = (la, lo) => Math.max(0, bi(L.h, la, lo) - 1) * 25, water = (la, lo) => ok ? bi(L.w, la, lo) / 255 : 1, light = (la, lo) => Math.max(0, bi(L.n, la, lo) - 26) / 110;
+  // Середній колір суші довкола точки: пустеля, ліс, сніг
+  function ground(la, lo) { const m = L.d; if (!m) return [.36, .4, .22]; let c = [0, 0, 0], n = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const a = Math.max(-89, Math.min(89, la + j * .3)), b = ((lo + i * .3 + 540) % 360) - 180; if (water(a, b) > .25) continue; const x = Math.floor((b + 180) / 360 * m.w) % m.w, y = Math.floor((90 - a) / 180 * m.h), k = (y * m.w + x) * 4, w = 1 / (1 + i * i + j * j); for (let q = 0; q < 3; q++) c[q] += m.o[k + q] / 255 * w; n += w; } return n ? c.map(v => Math.min(1, Math.pow(v / n, .85) * 1.15)) : [.5, .48, .4]; }
+  function country(la, lo) {
+    const Y = la * 10; let X = lo * 10; const inn = r => { let k = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > Y) !== (r[j + 1] > Y) && X < (r[j] - r[i]) * (Y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) k = !k; return k; };
+    for (const c of lands) if (c[2].some(inn)) return c; if (lo < -160) { X += 3600; for (const c of lands) if (c[2].some(inn)) return c; X -= 3600; } let b = null, bd = 900; for (const c of lands) for (const r of c[2]) for (let i = 0; i < r.length; i += 2) { const d = (r[i] - X) ** 2 + (r[i + 1] - Y) ** 2; if (d < bd) { bd = d; b = c; } } return b;
+  }
+  const dest = (la, lo, km, az) => { const d = km / 6371, a = la * D, z = az * D, s = Math.asin(Math.sin(a) * Math.cos(d) + Math.cos(a) * Math.sin(d) * Math.cos(z)); return [s / D, ((lo + Math.atan2(Math.sin(z) * Math.sin(d) * Math.cos(a), Math.cos(d) - Math.sin(a) * Math.sin(s)) / D + 540) % 360) - 180]; };
+  const RICH = 'US CA GB DE FR JP AU NO SE DK CH NL BE IE IS NZ KR IL AE QA IT ES AT FI SG LU'.split(' '), MID = 'BR AR CL MX CN RU KZ TR PL UA RO PT GR MY TH ZA SA OM UY CR PA CZ HU SK LT LV EE BG HR'.split(' ');
+  // Заселеність під трасою зльоту: куди впадуть уламки або перший ступінь
+  function risk(la, lo, az) { let r = 0, sea = 0; for (let k = 1; k <= 14; k++) { const q = dest(la, lo, k * 90, az), w = water(...q); sea += w > .5 ? 1 : 0; r += w > .5 ? 0 : light(...q) + .02; } return { r: r / 14, sea: sea / 14 }; }
+  function offer(la, lo) {
+    const w = water(la, lo); let best = null; for (const az of [90, 70, 110, 45, 135]) { const k = risk(la, lo, az), sc = k.r * 3 + Math.abs(az - 90) / 260; if (!best || sc < best.sc) best = Object.assign({ az, sc }, k); }
+    let coast = 0; for (let a = 0; a < 360; a += 45) if (water(...dest(la, lo, 45, a)) > .5) coast = 1;
+    const L0 = Math.max(light(la, lo), light(...dest(la, lo, 40, 0)) * .6, light(...dest(la, lo, 40, 180)) * .6), h = elev(la, lo), v = 465.1 * Math.cos(la * D); let far = 1; for (const d of [80, 200, 400]) for (let a = 0; a < 360; a += 60) if (light(...dest(la, lo, d, a)) > .12) far = Math.min(far, d / 500);
+    if (w > .5) return { la, lo, sea: 1, name: 'Море', price: 95, haul: 3 + far * 3, v, inc: Math.abs(la), h: 0, az: best.az, risk: best.r, drop: best.sea, c: null, light: 0 };
+    let c = country(la, lo); const id = c ? c[0] : ''; if (id === 'FR' && la < 12 && lo < -40) c = ['FR', 'Французька Гвіана', []]; if (id === 'AQ') return { la, lo, no: 'Антарктиду не продають: договір 1959 року.', c, name: c[1], h, v, inc: Math.abs(la) };
+    const f = RICH.includes(id) ? 2.1 : MID.includes(id) ? 1.1 : .65; if (L0 > .62) return { la, lo, no: 'Тут густо живуть люди. Космодром не дозволять.', c, name: c ? c[1] : 'Острів', h, v, inc: Math.abs(la) };
+    return { la, lo, c, name: c ? c[1] : 'Острів', price: Math.round(7 * f * (1 + 7 * L0) * (coast ? 1.35 : 1) * (h > 1500 ? 1.15 : 1) * 10) / 10 + 2, haul: Math.round((.3 + far * 3.2 + (h > 2500 ? .8 : 0) + (Math.abs(la) > 62 ? .9 : 0)) * 10) / 10, v, inc: Math.abs(la), h, az: best.az, risk: best.r, drop: best.sea, coast, light: L0 };
+  }
+  const SPOTS = [['Флорида', 28.55, -80.75], ['Гвіана', 5.15, -53.0], ['Техаська затока', 26.05, -97.35], ['Алькантара', -2.45, -44.45], ['Малінді', -3.1, 40.0], ['Казахський степ', 45.9, 63.4], ['Андея', 69.15, 15.9], ['Махія', -39.1, 177.75], ['Андхра', 13.8, 80.05], ['Кюсю', 31.3, 131.0], ['Арнем', -12.4, 136.7], ['Кадьяк', 57.5, -153.3], ['Одещина', 46.4, 31.2], ['Екваторіальне море', 0, -154]];
+  return { load, ground, elev, water, light, country, dest, risk, offer, SPOTS, get ok() { return ok; }, get lands() { return lands; } };
+})();

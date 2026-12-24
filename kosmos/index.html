@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<title>Політ на орбіту</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0b1013"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Космос"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><style>@font-face{font-family:'Fira Sans Condensed';font-weight:400;font-display:swap;src:url(fonts/fira-sans-condensed-latin-400-normal.woff2) format('woff2');unicode-range:U+0-2FF,U+2000-22FF}@font-face{font-family:'Fira Sans Condensed';font-weight:400;font-display:swap;src:url(fonts/fira-sans-condensed-cyrillic-400-normal.woff2) format('woff2');unicode-range:U+400-4FF}@font-face{font-family:'Fira Sans Condensed';font-weight:600;font-display:swap;src:url(fonts/fira-sans-condensed-latin-600-normal.woff2) format('woff2');unicode-range:U+0-2FF,U+2000-22FF}@font-face{font-family:'Fira Sans Condensed';font-weight:600;font-display:swap;src:url(fonts/fira-sans-condensed-cyrillic-600-normal.woff2) format('woff2');unicode-range:U+400-4FF}@font-face{font-family:'Fira Sans Condensed';font-weight:700;font-display:swap;src:url(fonts/fira-sans-condensed-latin-700-normal.woff2) format('woff2');unicode-range:U+0-2FF,U+2000-22FF}@font-face{font-family:'Fira Sans Condensed';font-weight:700;font-display:swap;src:url(fonts/fira-sans-condensed-cyrillic-700-normal.woff2) format('woff2');unicode-range:U+400-4FF}</style>
+<style>
+:root{color-scheme:light;--panel:#e8ebea;--key:#fff;--ink:#12191c;--soft:#4d5a5f;--red:#d42a14;--ap:#ff8a66;--pe:#7fd4ff;--night:#12191c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--night);color:var(--ink);font:16px/1.35 "Fira Sans Condensed","Arial Narrow",Arial,sans-serif;font-variant-numeric:tabular-nums;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden;-webkit-user-select:none;user-select:none}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:8px;background:var(--key);padding:4px 10px;font-weight:600;cursor:pointer;touch-action:manipulation}
+button:focus-visible,[role=slider]:focus-visible,input:focus-visible{outline:3px solid #1f6feb;outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#top{color:#fff;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 12px;padding:8px 16px 9px}
+#top div span{display:block;font-size:14px;color:#b9c4c8;white-space:nowrap}
+#top b{font-size:clamp(20px,5.6vw,32px);line-height:1.05;font-weight:700;white-space:nowrap}
+#top small{font-size:14px;font-weight:400;color:#b9c4c8;margin-left:3px}
+#top b.m{font-size:18px;font-weight:600;color:#fff!important}
+#top .ap b{color:var(--ap)}#top .pe b{color:var(--pe)}
+</style>
+
+<div id="hud"><header id="top">
+<div><span>Висота</span><b id="alt">0</b><small id="altU">м</small></div>
+<div><span id="spdL">Швидкість</span><b id="spd">0</b><small id="spdU">м/с</small></div>
+<div class="ap"><span>Апогей</span><b id="ap">0</b><small id="apU">км</small></div>
+<div class="pe"><span>Перигей</span><b id="pe">0</b><small id="peU">км</small></div>
+<div><span>Час польоту</span><b class="m" id="met">0:00</b></div>
+<div><span id="nxL">До апогею</span><b class="m" id="nx">–</b></div>
+<div><span>Запас Δv</span><b class="m" id="dv">–</b></div>
+<div><span>Верт. швидк.</span><b class="m" id="vs">0 м/с</b></div>
+</header>
+
+<style>
+#guide{color:#fff;background:#1b2529;display:grid}
+#ships{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:5px;background:var(--red)}#ships:empty{display:none}#ships button{min-height:46px;line-height:1.1;font-size:16px;background:#ffffff2b;color:#fff;padding:3px 6px}#ships button small{display:block;font-weight:400;font-size:13px}#ships button[aria-pressed=true]{background:#fff;color:var(--ink)}
+#steps{display:flex;gap:3px;padding:5px 12px 0}#steps i{flex:1;height:4px;border-radius:3px;background:#ffffff33}#steps i.d{background:#7fe0a2}#steps i.n{background:#fff}
+#hint{margin:0;padding:4px 14px 6px;min-height:46px;font-size:15px;line-height:1.22;display:flex;gap:10px;align-items:center}#hint b{flex:none;font-size:13px;font-weight:600;color:#7fe0a2;max-width:74px}#hint.w{background:var(--red)}#hint.w b{color:#fff}
+</style>
+<div id="guide"><div id="ships"></div><div id="steps"></div><p id="hint" aria-live="polite"></p></div></div>
+
+<style>
+#view{position:relative;overflow:hidden;touch-action:none;background:#0b1013}
+#view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#data{justify-self:start;margin:0;padding:4px 10px;background:#12191ccc;color:#fff;border-radius:8px;font-size:14px;pointer-events:none}
+#inset{position:absolute;right:10px;top:10px;width:min(32%,230px);aspect-ratio:1;background:none;border:2px solid #fff;border-radius:10px;padding:0;z-index:1}
+#inset span{position:absolute;left:0;right:0;bottom:0;padding:2px 6px;background:#12191ccc;color:#fff;font-size:13px;border-radius:0 0 7px 7px}
+.wide #inset{width:min(27%,200px)}.mk.far{opacity:.55}
+.mk{position:absolute;left:0;top:0;pointer-events:none;color:#fff;font-size:14px;font-weight:600;white-space:nowrap;will-change:transform}
+.mk i{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:currentColor;border:2px solid var(--night)}
+.mk span{position:absolute;left:11px;top:-11px;background:#12191ccc;padding:0 6px;border-radius:5px}
+#low{z-index:2;position:absolute;left:10px;right:10px;bottom:10px;display:grid;gap:7px;pointer-events:none}
+#acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;pointer-events:none}#acts button{pointer-events:auto;min-height:40px;box-shadow:0 1px 6px #0006}#acts button.p{background:var(--red);color:#fff}
+#snd{position:absolute;right:10px;bottom:10px;width:42px;min-height:42px;padding:9px;background:#12191ccc;color:#fff}#snd svg{display:block;width:100%}#snd[aria-pressed=false] .w{display:none}
+.lb{position:absolute;left:0;top:0;pointer-events:none;color:#c9d4d8;font-size:13px;white-space:nowrap}.lb i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:currentColor}.lb span{position:absolute;left:7px;top:-9px;text-shadow:0 0 3px #000,0 0 3px #000}.lb.t{color:var(--ap);font-weight:600}.lb.big i{display:none}
+.mk.s{z-index:2}.mk.s span{display:none}.mk.s i{width:8px;height:8px;left:-4px;top:-4px;border-width:1px}
+#mTg{color:#7fe0a2}
+#mAp{color:var(--ap)}#mPe{color:var(--pe)}
+#say{margin:0 auto;width:fit-content;display:none;padding:7px 14px;border-radius:8px;background:#fff;color:var(--ink);font-weight:600;text-align:center;pointer-events:none}
+#say.on{display:block}#say.bad{background:var(--red);color:#fff}
+#load{position:absolute;inset:0;display:grid;place-content:center;color:#fff;text-align:center;padding:16px;pointer-events:none}
+</style>
+<main id="view" aria-label="Тривимірний вид. Тягніть, щоб обертати, зводьте пальці, щоб масштабувати">
+<p id="load">Готую Землю та ракету…</p>
+<div id="lbs"></div><div class="mk" id="mTg" hidden><i></i><span></span></div><div class="mk" id="mPt" hidden><i></i><span></span></div><div class="mk" id="mAp" hidden><i></i><span></span></div><div class="mk" id="mPe" hidden><i></i><span></span></div><div class="mk" id="mR" hidden><i></i><span>Ракета</span></div>
+<div id="low"><p id="say" role="status"></p><div id="acts"></div>
+<p id="data"><b id="where"></b> <span id="date"></span>, нахил <b id="inc">–</b>, <b id="gl"></b></p>
+</div>
+</main>
+
+<style>
+#desk[hidden]{display:none!important}#desk{background:var(--panel);padding:10px max(12px,calc(50vw - 420px)) 12px;display:grid;gap:9px}
+#man{background:var(--panel);padding:12px max(14px,calc(50vw - 420px)) 14px;display:grid;gap:9px}#man[hidden]{display:none}#man label{display:flex;justify-content:space-between;font-size:17px}#man input{width:100%;height:40px;accent-color:var(--red)}#man p{margin:0;min-height:44px}.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px}.red{background:var(--red)!important;color:#fff}
+#ctl{display:grid;grid-template-columns:62px minmax(0,1fr) 148px;gap:12px;align-items:stretch}
+#thr{position:relative;min-height:172px;background:#cfd5d4;border-radius:10px;touch-action:none;cursor:ns-resize;overflow:hidden}
+#thr u{position:absolute;left:0;right:0;height:4px;background:#1f6feb}
+#thr i{position:absolute;left:0;right:0;bottom:0;background:var(--red)}
+#thr b{position:absolute;left:4px;right:4px;height:30px;margin-bottom:-15px;background:var(--ink);color:#fff;border-radius:7px;text-align:center;line-height:30px;font-size:16px}
+#ctl>div:last-child{align-self:center}
+#mid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-content:space-between}
+#mid button{padding:2px 4px;line-height:1.1}
+#go{grid-column:1/-1;background:var(--red);color:#fff;font-size:20px;font-weight:700;min-height:48px}
+#fuel{grid-column:1/-1;font-size:14px;color:var(--soft)}
+#fuel div{height:9px;background:#cfd5d4;border-radius:5px;overflow:hidden;margin-top:2px}#fuel div i{display:block;height:100%;background:var(--ink)}
+#dial{width:148px;height:148px;touch-action:none;cursor:grab;display:block;border-radius:50%}
+#ang{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;height:44px;margin-top:-16px;pointer-events:none}
+#ang button{pointer-events:auto;font-size:21px;padding:0}#ang b{font-size:17px;padding-top:14px}
+#dirs,#warp{display:grid;gap:7px}#dirs{grid-template-columns:repeat(4,minmax(0,1fr))}
+#dirs button{padding:2px 3px;line-height:1.05;font-size:15px}
+#warp{grid-template-columns:44px minmax(0,1fr) 44px minmax(0,1.1fr) minmax(0,1.1fr);align-items:center;text-align:center}
+#wT{background:none;font-size:17px;padding:2px}#wT.off{background:var(--ink);color:#fff}
+@media(max-height:520px) and (min-width:560px){body{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto auto minmax(0,1fr)}#top,#guide,#view{grid-column:1}#desk,#man{grid-column:2;grid-row:1/4;padding:8px;overflow:auto;align-content:start}}
+</style>
+<section id="man" aria-label="Ручний маневр" hidden>
+<div class="seg" id="mAt"><button data-at="now">Зараз</button><button data-at="pe">У перигеї</button><button data-at="ap">В апогеї</button></div>
+<label for="mDv"><span>Зміна швидкості</span><b id="mDvT">0 м/с</b></label><input id="mDv" type="range" min="-100" max="100" value="0">
+<p id="mRes"></p><div class="seg"><button id="mGo" class="red">Виконати</button><button id="mNo">Закрити</button></div></section>
+<section id="desk" aria-label="Керування">
+<div id="ctl">
+<div id="thr" role="slider" tabindex="0" aria-label="Тяга" aria-valuemin="0" aria-valuemax="100" aria-orientation="vertical"><i></i><u id="thA"></u><b>100</b></div>
+<div id="mid">
+<div id="fuel"><span id="fuelT">Ступінь 1</span><div><i></i></div></div>
+<button id="go">Старт</button>
+<button id="cut">Тяга 0</button><button id="max">Макс.</button>
+<button id="auto" style="grid-column:1/-1" aria-pressed="false">Автопілот</button>
+</div>
+<div>
+<svg id="dial" viewBox="-74 -74 148 148" role="slider" tabindex="0" aria-label="Кут до горизонту" aria-valuemin="-180" aria-valuemax="180">
+<circle r="72" fill="#fff"/><path d="M-72 0A72 72 0 0 0 72 0Z" fill="#c9d3cf"/><path d="M-72 0H72" stroke="#12191c" stroke-width="1.5"/>
+<g id="tk" stroke="#12191c"></g>
+<g id="pro" fill="none" stroke="#1a7f37" stroke-width="3"><circle cx="50" r="6"/><path d="M56 0h7M50 -6v-6M50 6v6"/></g>
+<path id="adv" d="M71 0L56 -9V9Z" fill="#1f6feb"/><path id="cmd" d="M0 0H60" stroke="#d42a14" stroke-width="3" stroke-dasharray="5 4"/>
+<path id="nose" d="M-26 -6H20Q36 -5 44 0Q36 5 20 6H-26L-33 11V-11Z" fill="#12191c"/>
+</svg>
+<div id="ang"><button id="am" aria-label="Кут мінус 1 градус">−</button><b id="angT">90°</b><button id="ap1" aria-label="Кут плюс 1 градус">+</button></div>
+</div></div>
+<div id="dirs" hidden><button data-m="manual">Вручну</button><button data-m="pro">За курсом</button><button data-m="ret">Проти курсу</button><button id="navb">Навігатор</button></div>
+<div id="warp"><button id="wm" aria-label="Сповільнити час">−</button><button id="wT" aria-label="Пауза або продовжити">Час ×1</button><button id="wp" aria-label="Прискорити час">+</button></div>
+</section>
+
+<style>
+dialog{border:0;border-radius:14px;padding:0;width:min(900px,calc(100vw - 12px));max-width:none;max-height:none;background:var(--panel);color:var(--ink);overflow:hidden}
+dialog::backdrop{background:#000b}
+#hub,#han{height:calc(100% - 12px)}#hub[open],#navd[open],#pre[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.bar:focus{outline:0}.bar{display:flex;gap:5px;padding:9px 10px;align-items:center;background:var(--night);color:#fff}.bar .tabs{display:flex;gap:5px;overflow-x:auto;flex:1}.bar button{background:#ffffff1c;color:#fff;padding:4px 11px;flex:none}.bar button[aria-selected=true]{background:#fff;color:var(--ink)}.bar button:focus-visible{outline:2px solid #fff;outline-offset:-2px}.bar .x{width:44px;font-size:22px;padding:0;margin-left:auto}.bar b.ti{font-size:20px}
+.pg{overflow:auto;padding:12px 14px 20px;overscroll-behavior:contain}.pg[hidden]{display:none}
+.pg h2{margin:4px 0 6px;font-size:27px;line-height:1.1}.pg h3{margin:18px 0 6px;font-size:20px}.pg p{margin:6px 0;max-width:66ch}
+.money{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;margin-bottom:4px}.money b{font-size:27px}.money label{display:flex;gap:7px;align-items:center;min-height:44px}.money input{width:21px;height:21px;accent-color:var(--red)}.money span{font-size:15px;color:var(--soft)}
+.mis{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;border-top:1px solid #b9c2c1}.mis .im{grid-row:1/3;height:66px;background:linear-gradient(#0f1b28,#2c5c8d);border-radius:8px;padding:5px}.mis .im svg{width:100%;height:100%;display:block}.mis b{font-size:18px;line-height:1.15}.mis p{grid-column:2;margin:0;color:var(--soft)}.mis button{grid-column:3;grid-row:1/3;min-width:88px}.mis.ok{color:var(--soft)}.mis.ok b::after{content:" ✓";color:#1a7f37}.mis em{font-style:normal;color:#1a7f37;font-weight:600;white-space:nowrap}
+.go{background:var(--red);color:#fff;font-size:19px;min-height:50px;width:100%}
+#navd,#pre,#bidd,#inq{width:min(620px,calc(100vw - 14px));max-height:calc(100% - 14px)}
+.sys{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}.sys button{min-height:42px;display:flex;align-items:center;gap:7px}.sys button.pl{font-weight:700}.sys button.mo{font-weight:400}.sys i{width:20px;height:20px;border-radius:50%;background-size:auto 100%;background-position:30% 0;flex:none;box-shadow:inset -4px -2px 5px #0008}.sys .mo i{width:14px;height:14px}
+#plan{padding:10px 12px;background:#fff;border-radius:10px;margin:8px 0}#plan:empty{display:none}#plan b{font-size:18px}#plan .go{margin-top:9px}#plan svg{display:block;width:100%;max-height:250px;background:#0d1417;border-radius:8px;margin:8px 0}#plan ol{padding-left:21px;margin:6px 0}
+.num{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;align-items:center;margin-top:7px}.num input{min-height:44px;width:100%;border:1px solid #aab5b4;border-radius:7px;padding:0 9px;font-size:16px;background:#fff}
+.pg ol,.pg ul{margin:0;padding-left:21px}.pg li{margin:5px 0;max-width:66ch}
+.rw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:7px 0;border-top:1px solid #b9c2c1}.rw input[type=range]{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:var(--red)}.rw input[type=checkbox]{width:23px;height:23px;accent-color:var(--red)}.rw small{grid-column:1/-1;font-size:14px;color:var(--soft)}.rw b{font-size:18px}.rw select{min-height:42px;font:inherit;font-size:16px;border:1px solid #aab5b4;border-radius:7px;background:#fff;color:var(--ink);max-width:210px}
+#wmap{position:relative;overflow:hidden;border-radius:10px;height:min(44vh,400px);background:#0a1c33;touch-action:none;cursor:grab}#wmap>div{position:absolute;left:0;top:0;transform-origin:0 0}#wmap img,#wmap canvas{position:absolute;left:0;top:0;width:100%;height:100%}#wmap canvas{opacity:.62;image-rendering:auto}.pin{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}.pin i{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--night)}.pin.own i{background:var(--red)}.pin.sel i{left:-11px;top:-11px;width:22px;height:22px;background:none;border:3px solid #fff;box-shadow:0 0 0 2px var(--red)}.pin span{position:absolute;left:12px;top:-10px;color:#fff;font-size:13px;white-space:nowrap;text-shadow:0 0 3px #000,0 0 3px #000}
+#off{background:#fff;border-radius:10px;padding:10px 12px;margin:9px 0}#off b.big{font-size:22px}#off dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;margin:7px 0}#off dt{color:var(--soft)}#off dd{margin:0;font-weight:600;text-align:right}.leg{display:flex;gap:7px;align-items:center;font-size:14px;color:var(--soft);margin:6px 0}.leg i{flex:1;max-width:170px;height:9px;border-radius:5px;background:linear-gradient(90deg,#1fa35a,#e9c93b,#d42a14)}
+/* Ангар */
+#han[open]{display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto}
+#hname{flex:1;min-width:60px;min-height:42px;background:#ffffff1c;border:0;border-radius:8px;color:#fff;font-weight:700;font-size:18px;padding:0 11px}
+#hstat{display:grid;grid-template-columns:1.25fr 1fr 1.05fr 1.2fr 1.2fr;gap:4px;padding:6px 10px;background:#fff}#hstat div{line-height:1.12}#hstat span{display:block;font-size:13px;color:var(--soft);white-space:nowrap}#hstat b{font-size:17px;white-space:nowrap}
+#hall{position:relative;overflow:hidden;background:linear-gradient(#2b3a42,#4c616b 70%,#75868d 70.2%,#5a6a71)}#field{display:block;width:100%;height:100%;touch-action:none;cursor:grab}#hall::before,#hall::after{content:"";position:absolute;top:0;bottom:30%;width:9px;background:repeating-linear-gradient(#93a3a9 0 3px,#2b3a42 3px 26px);opacity:.35;pointer-events:none}#hall::before{left:12%}#hall::after{right:12%}
+#hmk div{position:absolute;right:8px;transform:translateY(-50%);color:#fff;font-size:13px;line-height:1.2;text-align:right;pointer-events:none;text-shadow:0 1px 3px #000}#hmk b{display:block;font-size:14px}
+#hside{position:absolute;left:8px;top:8px;display:grid;gap:6px}#hside button{width:44px;padding:0;font-size:20px;background:#fffffff0}
+#hmsg{margin:0;padding:6px 12px;background:#fff;font-size:15px;line-height:1.25}#hmsg.no{background:#fbd9d3}#hmsg.yes{background:#d5ecd9}
+#htrash{position:absolute;left:0;right:0;bottom:0;padding:12px;text-align:center;background:#12191ce0;color:#fff;font-weight:600}#htrash.on{background:var(--red)}
+#htool{background:#fff;padding:7px 10px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}#htool[hidden]{display:none}#htool .nm{flex:1 1 100%;line-height:1.2}#htool .nm b{font-size:17px;margin-right:8px}#htool .nm span{font-size:14px;color:var(--soft)}.stp{display:inline-grid;grid-template-columns:40px auto 40px;align-items:center;text-align:center;gap:0 4px}.stp i{grid-column:1/-1;font-style:normal;font-size:13px;color:var(--soft)}.stp button{min-height:40px;padding:0;font-size:20px;background:var(--panel)}.stp b{min-width:48px}#htool .ac{display:flex;gap:5px;margin-left:auto}#htool .ac button{background:var(--panel);min-height:40px}#htool .ac .r{background:var(--red);color:#fff}
+#hcats{display:flex;gap:5px;overflow-x:auto;padding:7px 8px 0;scrollbar-width:none}#hcats button{flex:none;min-height:40px;background:none}#hcats button[aria-pressed=true]{background:var(--ink);color:#fff}
+#hpal{display:flex;gap:7px;overflow-x:auto;padding:7px 8px;touch-action:pan-x;height:148px}#hpal button{flex:none;width:98px;display:grid;grid-template-rows:70px auto auto;justify-items:center;align-content:start;padding:6px 5px;gap:2px;touch-action:pan-x;cursor:grab;text-align:center}#hpal svg{width:86px;height:70px;pointer-events:none}#hpal b{font-size:14px;line-height:1.1}#hpal small{font-size:13px;color:var(--soft);line-height:1.1;font-weight:400}#hpal.big button{width:128px;grid-template-columns:38px 1fr;grid-template-rows:auto 1fr;text-align:left;justify-items:start}#hpal.big svg{grid-row:1/3;width:38px;height:118px}#hpal .plus{place-content:center}#hpal .plus i{grid-row:1/3;font-style:normal;font-size:34px;color:var(--red)}
+#hbot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.3fr);gap:7px;padding:0 8px 9px}#hbot select{width:100%;min-height:48px;font:inherit;font-size:15px;border:1px solid #aab5b4;border-radius:8px;background:#fff;color:var(--ink);padding:0 5px}
+#hgh{position:fixed;left:0;top:0;z-index:9;pointer-events:none}#hgh svg{position:absolute;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 8px #0007)}
+@media(max-width:480px){#hstat b{font-size:15.5px}.bar{padding:8px}.bar button{padding:4px 9px}}
+@media(max-height:560px){#hpal{height:112px}#hpal button{grid-template-rows:46px auto}#hpal svg{height:46px}#hpal small{display:none}#hpal.big svg{height:90px}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" id="defs"><defs id="sprs"></defs></svg>
+<nav id="side"><button id="menuB" aria-label="Меню"><svg viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button><button id="mapB" aria-label="Перемкнути вид: ракета або космос"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4" fill="currentColor"/><ellipse cx="12" cy="12" rx="10.5" ry="4.2" transform="rotate(-24 12 12)"/></svg><small id="mapT">Космос</small></button><button id="freeB" aria-label="Огляд космосу без корабля" hidden><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg><small>Огляд</small></button></nav>
+<div id="arr" aria-hidden="true"><div id="arT"><svg viewBox="0 0 90 90"><path d="M16 70A40 40 0 0 1 66 22" fill="none" stroke="#fff" stroke-width="15"/><path d="M58 3L88 27L52 42Z" fill="#fff"/><path d="M16 70A40 40 0 0 1 66 22" fill="none" stroke="#1f6feb" stroke-width="9"/><path d="M61 9L82 26L56 37Z" fill="#1f6feb"/></svg><b></b></div></div><div id="arH" aria-hidden="true"><svg viewBox="0 0 40 56"><path d="M20 3L37 24H27V53H13V24H3Z" fill="#1f6feb" stroke="#fff" stroke-width="3"/></svg><b></b></div>
+<section id="exp" aria-label="Огляд космосу" hidden><div id="expT"><button id="exB" aria-label="Назад">←</button><b id="exN"></b><button id="exX">До ракети</button></div><div id="expP"></div><div id="exTm"><label for="exD">Час</label><input id="exD" type="range" min="0" max="1000" value="0"><b id="exDt"></b></div></section>
+<section id="eva" aria-label="Прогулянка поверхнею" hidden><div id="joy"><i></i></div><p id="evT"></p><div id="evB"><button data-e="jump">Стрибок</button><button data-e="flag">Прапор</button><button data-e="dig">Зразок</button><button data-e="back" class="red">До корабля</button></div></section>
+<section id="dock" aria-label="Стикування" hidden><svg id="dkS" viewBox="-60 -60 120 120"><circle r="52" fill="#0b1013cc" stroke="#fff" stroke-width="1.5"/><path d="M-52 0H-12M12 0H52M0 -52V-12M0 12V52" stroke="#7fe0a2" stroke-width="1.2"/><circle r="9" fill="none" stroke="#7fe0a2" stroke-width="2"/><g id="dkC"><path d="M-14 0H14M0 -14V14" stroke="#ff8a66" stroke-width="3"/></g></svg><div id="dkI"></div><div id="dkP"><i></i><button data-d="u" aria-label="Вгору">▲</button><i></i><button data-d="l" aria-label="Ліворуч">◀</button><button data-d="s">Стоп</button><button data-d="r" aria-label="Праворуч">▶</button><i></i><button data-d="n" aria-label="Вниз">▼</button><i></i></div><div id="dkV"><button data-d="f">Ближче</button><button data-d="b">Гальма</button></div></section>
+<dialog id="menu" aria-label="Меню"><div class="bar" tabindex="-1" autofocus><b class="ti">Меню</b><button class="x" data-x="menu" aria-label="Закрити">×</button></div><div class="pg" id="menuP"></div></dialog>
+<dialog id="hub" aria-label="Космічна компанія">
+<div class="bar" tabindex="-1" autofocus role="tablist"><div class="tabs"><button role="tab" data-t="con">Замовлення</button><button role="tab" data-t="mis">Програма</button><button role="tab" data-t="map">Космодроми</button><button role="tab" data-t="flt">Флот</button><button role="tab" data-t="hlp">Довідка</button></div><button class="x" id="hx" aria-label="Закрити">×</button></div>
+<div class="pg" id="con"></div><div class="pg" id="mis" hidden></div>
+<div class="pg" id="map" hidden><div id="wmap"><div id="wland"></div></div><div class="leg">дешево <i></i> дорого або не можна</div><div id="off"></div><div id="spots"></div></div>
+<div class="pg" id="flt" hidden></div>
+<div class="pg" id="hlp" hidden>
+<h2>Як грати</h2>
+<p><b>Перший раз?</b> У меню натисніть «Навчальний політ»: гра покаже стрілками, куди хилити ракету, яку тягу ставити й що натискати.</p>
+<ol>
+<li>«Ангар»: тягніть деталі з полиці вгору на ракету, вони прилипають одна до одної. Торкніться деталі, щоб змінити розмір, кількість двигунів або зняти її. Можна взяти готову ракету й переробити.</li>
+<li>Порядок згори вниз: обтічник, супутник або капсула, роз’єднувач, бак, двигун. Кожен роз’єднувач відрізає новий ступінь.</li>
+<li>«На старт» → оберіть космодром, випробування й страховку. Далі «Старт».</li>
+<li>Під час польоту сині стрілки показують, куди повертати ніс і чи додати тяги. Мигає та кнопка, яку час натиснути. Вимкнути стрілки можна в меню: «Підказки».</li>
+<li>Кнопка «Космос» праворуч показує орбіту, «Огляд» пускає вас між планетами без корабля.</li>
+<li>На орбіті натискайте кнопки над панеллю: вивести супутник, летіти, сісти.</li>
+</ol>
+<h3>Повернення ступенів</h3>
+<ul><li>Поставте на перший ступінь опори та решітчасті керма, внизу ангару виберіть, куди сідати: платформа в морі, майданчик біля старту або вежа. Для вежі досить керм.</li>
+<li>Після відділення вгорі з’являється червоний перемикач: торкніться «Ступінь» і дивіться автопосадку або візьміть важіль тяги й садіть самі: керма наводять на точку, а ви вчасно гальмуєте. Торкнетеся диска кута — ведете повністю вручну. Ракета тим часом летить на автопілоті.</li>
+<li>Повернення до старту забирає більше палива, ніж платформа в морі. За посаджений ступінь компанія повертає 75% його ціни.</li></ul>
+<h3>Станції, ремонт і повернення супутників</h3>
+<ul><li>У меню «Огляд космосу» торкніться станції чи супутника й виберіть місію. Гра сама підбере ракету й хвилину старту, коли орбіта цілі проходить над космодромом.</li>
+<li>На орбіті тисніть «До цілі». За 180 м до вузла можна довірити стикування автоматиці або вести хрестик самому: у центр і не швидше 0,4 м/с.</li>
+<li>На місячній орбіті «Аполлон» відокремлює місячний модуль: сідайте ним, гуляйте, злітайте й стикуйтеся назад.</li></ul>
+<h3>Свій супутник</h3>
+<p>Розділ «Свій супутник»: поставте платформу, на неї модулі. Без панелей або РІТЕГ він не працюватиме. Країнам важливо, що супутник уміє: зв’язок, знімки, радар, погода, навігація.</p>
+<h3>Де ставити космодром</h3>
+<ul><li>Ближче до екватора Земля дає більше швидкості: на екваторі 465 м/с, на 60° лише 233 м/с. І тільки з екватора легко дістатися геостаціонарної орбіти.</li>
+<li>Море на схід — безпечне місце для відпрацьованих ступенів. Над містами доведеться платити.</li>
+<li>Глушина дешева, але возити туди ракети дорожче.</li></ul>
+<h3>Міжпланетний політ</h3>
+<ul><li>«Навігатор» сам знаходить дату вильоту, малює маршрут і рахує потрібну швидкість. «Промотати» виконує все до наступного рішення.</li>
+<li>«Ручний маневр» дозволяє виставити імпульс пальцем і одразу бачити нову орбіту на карті.</li>
+<li>Δv — це запас зміни швидкості. До орбіти Землі треба близько 9,4 км/с, звідти до Місяця 3,1, Марса 3,6, Юпітера 6,3, за межі системи 8,8.</li></ul>
+<h3>Що справжнє, а що спрощено</h3>
+<p>Справжні: маси, радіуси й орбіти тіл, положення планет на дату гри, обертання й атмосфера Землі, висоти, береги та кордони, витрата палива, нагрів. Ядерні двигуни позначено «експериментально».</p>
+<p>Спрощено: у кожен момент тягне одне тіло; рельєф точний до десятків кілометрів, дрібні пагорби додано; ціни, конкуренти й замовлення вигадані; параметри справжніх ракет округлені, а місце станцій на їхніх орбітах приблизне; дрібний рельєф планет домальовано за кольором справжніх карт; літаючі кораблі планерують за спрощеною схемою; тяга двигунів змінюється від 0 до 100%.</p>
+<p>Клавіші: ← → кут, ↑ ↓ тяга, пробіл — старт або ступінь, M — карта, &lt; &gt; час.</p>
+<h3>Джерела</h3>
+<p>Земля: NASA Blue Marble, висоти й нічні вогні. Кордони: Natural Earth. Поверхні тіл: NASA, JPL, USGS, Johns Hopkins APL, SwRI. Меркурій: Shady Tex і Solar System Scope. Сатурн, Нептун, Сонце: Solar System Scope. Юпітер, Уран, полюси Сатурна: Nestaeric. Останні за ліцензією CC BY 4.0, зменшені. Набір карт: John Morris (wakusei-planets, MIT).</p>
+</div>
+</dialog>
+<dialog id="han" aria-label="Ангар">
+<div class="bar" tabindex="-1" autofocus><input id="hname" aria-label="Назва ракети" maxlength="24"><button id="hundo">Назад</button><button class="x" id="hanx" aria-label="Закрити">×</button></div>
+<div id="hstat"></div><p id="hmsg" role="status"></p>
+<div id="hall"><svg id="field" aria-label="Ракета в ангарі. Тягніть деталі, зводьте пальці для масштабу"></svg><div id="hmk"></div><div id="hside"><button id="hfit" aria-label="Показати всю ракету">⤢</button></div><div id="htrash" hidden>Відпустіть тут, щоб прибрати деталь</div></div>
+<div id="htool" hidden></div>
+<div><div id="hcats"></div><div id="hpal"></div></div>
+<div id="hbot"><select id="hq" aria-label="Матеріали"><option value="cheap">Дешеві</option><option value="std">Звичайні</option><option value="prem">Титан і карбон</option></select><select id="hret" aria-label="Повернення ступеня"><option value="sea">Сідати: море</option><option value="pad">Сідати: майданчик</option><option value="tower">Сідати: вежа</option><option value="none">Не повертати</option></select><button id="hgo" class="go">На старт</button></div>
+<div id="hgh" hidden></div>
+</dialog>
+<dialog id="pre" aria-label="Підготовка до старту"><div class="bar" tabindex="-1" autofocus><b class="ti">Підготовка до старту</b><button class="x" data-x="pre" aria-label="Закрити">×</button></div><div class="pg" id="prep"></div></dialog>
+<dialog id="bidd" aria-label="Тендер"><div class="bar" tabindex="-1" autofocus><b class="ti">Тендер</b><button class="x" data-x="bidd" aria-label="Закрити">×</button></div><div class="pg" id="bidp"></div></dialog>
+<dialog id="inq" aria-label="Розслідування"><div class="bar" tabindex="-1" autofocus><b class="ti">Розслідування</b><button class="x" data-x="inq" aria-label="Закрити">×</button></div><div class="pg" id="inqp"></div></dialog>
+<dialog id="navd" aria-label="Навігатор"><div class="bar" tabindex="-1" autofocus><b class="ti">Навігатор</b><button class="x" data-x="navd" aria-label="Закрити">×</button></div><div class="pg" id="navp"></div></dialog>
+
+<style>
+body{display:block;background:#0b1013}
+#view{position:fixed;inset:0}#view canvas{touch-action:none}
+#hud{position:fixed;left:0;right:0;top:0;z-index:3;pointer-events:none;padding:env(safe-area-inset-top) 0 0}
+#top{pointer-events:auto;padding:7px 12px 6px;background:linear-gradient(#0b1013d9,#0b101399 75%,#0b101300);grid-template-columns:repeat(4,minmax(0,1fr));gap:3px 8px;cursor:pointer}
+#top div span{font-size:13px}#top b{font-size:clamp(18px,5vw,27px)}#top small{font-size:13px}#top b.m{font-size:17px}#top>div:nth-child(n+5){display:none}#top.more>div{display:block}
+#guide{background:none;pointer-events:none;padding:0 10px;gap:5px}#ships{pointer-events:auto;border-radius:10px}#steps{padding:0 2px;max-width:340px}#hint{background:#12191cd9;border-radius:10px;padding:6px 12px;min-height:38px;font-size:16px;width:fit-content;max-width:calc(100% - 62px)}#hint:empty{display:none}#hint.w{background:var(--red)}
+#side{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 104px);z-index:4;display:grid;gap:8px}#side button{width:54px;min-height:50px;padding:5px 2px;background:#12191cd9;color:#fff;display:grid;justify-items:center;gap:1px}#side button[hidden]{display:none}#side svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}#side small{font-size:13px;font-weight:400;line-height:1}.two #side{top:calc(env(safe-area-inset-top) + 160px)}
+#low{left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 246px);z-index:2}.nodesk #low{bottom:calc(env(safe-area-inset-bottom) + 14px)}
+#desk{position:fixed;left:0;right:0;bottom:0;z-index:3;background:none;pointer-events:none;padding:0 max(10px,calc(50vw - 420px)) calc(env(safe-area-inset-bottom) + 10px);gap:8px}#desk>*,#ctl>*{pointer-events:none}#desk button,#thr,#dial{pointer-events:auto}
+#ctl{grid-template-columns:60px minmax(0,1fr) 140px;align-items:end}#thr{min-height:182px;background:#0b1013a6;border:1.5px solid #ffffff59}#dial{width:140px;height:140px;opacity:.93;box-shadow:0 0 0 1.5px #ffffff59}#mid{gap:7px;align-content:end}#mid #cut,#mid #max{background:#fffffff0}#fuel{color:#fff;text-shadow:0 1px 3px #000;font-size:14px}#fuel div{background:#ffffff40}#fuel div i{background:#fff}
+#desk button{box-shadow:0 1px 5px #0005}#desk #ang button{background:#fff}#ang b{color:var(--ink);background:#fff;border-radius:8px;padding:2px 0;margin:0 4px}
+#dirs[hidden],.rw[hidden],#ctl[hidden],#data[hidden]{display:none!important}#warp{grid-template-columns:48px 104px 48px;justify-content:center}#wT{color:#fff;text-shadow:0 1px 3px #000;min-height:40px}#warp button{min-height:40px}#wm,#wp{background:#12191cd9;color:#fff;font-size:21px}
+#man,#exp,#eva,#dock{position:fixed;left:0;right:0;bottom:0;z-index:4}#man{border-radius:14px 14px 0 0;padding-bottom:calc(env(safe-area-inset-bottom) + 14px)}
+#exp{background:var(--panel);border-radius:14px 14px 0 0;padding:10px max(12px,calc(50vw - 400px)) calc(env(safe-area-inset-bottom) + 12px);max-height:52%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px}#exp[hidden],#eva[hidden],#dock[hidden]{display:none}#expT{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center}#expT b{font-size:22px;line-height:1.1}#exB{padding:0;font-size:21px}#expP{overflow:auto;overscroll-behavior:contain}#expP p{margin:4px 0;max-width:66ch}#expP .im{height:150px;border-radius:10px;background:radial-gradient(#22384c,#0b1420);margin:4px 0}#expP .im img{width:100%;height:100%;object-fit:contain}#expP .go{margin:6px 0 2px}#exTm{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}#exTm input{width:100%;height:34px;accent-color:var(--red)}
+.lb.x{color:#ffd58a}.lb.x i{border-radius:1px;transform:rotate(45deg)}body.ex #hud,body.ex #mapB,body.ex #data{display:none}body.ex #side{top:calc(env(safe-area-inset-top) + 12px)}body.ex .lb{pointer-events:auto;cursor:pointer}body.ex .lb::before{content:"";position:absolute;left:-14px;top:-18px;width:92px;height:36px}
+#eva{pointer-events:none;padding:0 12px calc(env(safe-area-inset-bottom) + 14px);display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;align-items:end}#evB{grid-row:2;grid-column:2}#joy{grid-row:2;width:132px;height:132px;border-radius:50%;background:#0b1013a6;border:1.5px solid #ffffff59;position:relative;touch-action:none;pointer-events:auto}#joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#fff}#evB{display:grid;grid-template-columns:1fr 1fr;gap:7px}#evB button{pointer-events:auto}#evT{grid-column:1/-1;grid-row:1;margin:0;background:#12191cd9;color:#fff;border-radius:10px;padding:7px 12px;width:fit-content;max-width:100%}.red{background:var(--red)!important;color:#fff!important}
+#dock{padding:0 10px calc(env(safe-area-inset-bottom) + 12px);display:grid;grid-template-columns:132px minmax(0,1fr) 88px;gap:9px;align-items:end;pointer-events:none}#dock>*{pointer-events:auto}#dkS{width:150px;height:150px;grid-column:1/3}#dkI{grid-column:3;grid-row:1;color:#fff;text-align:right;text-shadow:0 1px 3px #000;font-size:15px;line-height:1.25}#dkI b{font-size:23px;display:block}#dkP{grid-column:1/3;display:grid;grid-template-columns:repeat(3,56px);gap:5px}#dkP button{padding:0}#dkV{display:grid;gap:6px}
+#arr,#arH{position:fixed;z-index:3;pointer-events:none;display:none}#arr{left:50%;top:36%;width:0}#arT{position:absolute;width:104px;left:44px;top:-50px;text-align:center}#arr.L #arT{left:-148px}#arr.L svg{transform:scaleX(-1)}#arT svg{width:78px;display:block;margin:auto}#arT b,#arH b{display:inline-block;background:#1f6feb;color:#fff;border-radius:7px;padding:1px 8px;font-size:16px;white-space:nowrap}#arH{left:max(76px,calc(50vw - 340px));width:90px}#arH svg{width:36px;display:block;margin-left:0}#arH.d svg{transform:scaleY(-1)}
+.pulse{animation:pl 1s infinite alternate!important;box-shadow:0 0 0 4px #1f6feb,0 0 18px 6px #1f6febaa!important}@keyframes pl{to{box-shadow:0 0 0 7px #1f6feb,0 0 26px 12px #1f6feb66}}
+#menu,#menu[open]{width:min(620px,calc(100vw - 14px));max-height:calc(100% - 14px)}#menu[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tiles button{min-height:74px;text-align:left;padding:9px 13px;font-size:19px;line-height:1.1}.tiles small{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-top:3px}.tiles .go small{color:#fff}.tog{display:flex;justify-content:space-between;align-items:center;min-height:48px;border-top:1px solid #b9c2c1;gap:12px}.tog input{width:24px;height:24px;accent-color:var(--red)}#lnk{width:100%;min-height:44px;border:1px solid #aab5b4;border-radius:7px;padding:0 9px;-webkit-user-select:text;user-select:text}
+#hub,#han{height:calc(100% - 12px)}#hpal img{width:86px;height:70px;object-fit:contain;pointer-events:none;display:block}#hpal.big{height:236px}#hpal.big button{width:112px;grid-template-columns:1fr;grid-template-rows:166px auto auto;text-align:center;justify-items:center}#hpal.big img{width:100px;height:166px}.mis .im{background:linear-gradient(#22303a,#5b7078)}.mis .im img{width:100%;height:100%;object-fit:contain;display:block}img[data-im]{opacity:0}#hpal button{background:linear-gradient(#dfe5e6,#fff)}
+@media(max-height:700px){#hpal.big{height:176px}#hpal.big button{grid-template-rows:110px auto}#hpal.big img{height:110px}#hpal.big small{display:none}}
+@media(max-height:520px) and (min-width:560px){#desk,#man{grid-column:auto;grid-row:auto;overflow:visible}#low{bottom:12px;left:90px;right:170px}#ctl{grid-template-columns:60px 216px minmax(0,1fr) 140px}#ctl>div:last-child{grid-column:4}#side{top:60px}#mid{align-self:end}#warp{position:fixed;left:330px;bottom:10px}#dirs{position:fixed;left:330px;right:170px;bottom:62px;grid-template-columns:1fr 1fr}#low{left:330px!important;right:170px!important;bottom:62px!important}#data{display:none}#hint{max-width:62%}}
+</style>
+<style>
+html{height:100vh;background:#0b1013}body{-webkit-touch-callout:none;overscroll-behavior:none;position:fixed;inset:0}
+dialog[open]{top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);margin:auto}
+#menu,#menu[open]{max-height:calc(100% - 14px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}#hub,#han{height:calc(100% - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+@media(orientation:landscape){#hud{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}#side{right:max(10px,env(safe-area-inset-right))}#desk{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}}
+</style>
+<script src="three.min.js"></script>
+<script src="space.js"></script>
+<script src="parts.js"></script>
+<script src="real.js"></script>
+<script src="models.js"></script>
+<script src="draw.js"></script>
+<script src="earth.js"></script>
+<script src="audio.js"></script>
+<script src="sim.js"></script>
+<script src="sats.js"></script>
+<script src="missions.js"></script>
+<script src="company.js"></script>
+<script src="hangar.js"></script>
+<script src="scene.js"></script>
+<script src="app.js"></script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+</body></html>
