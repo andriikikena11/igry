@@ -238,5 +238,5 @@ const Model = (() => {
     const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, colorSpace: THREE.SRGBColorSpace }), oc = new THREE.Color(), oa = gl.getClearAlpha(); gl.getClearColor(oc); gl.setClearColor(0, 0); const sc = gl.getScissorTest(); gl.setScissorTest(false); gl.setRenderTarget(rt); gl.clear(true, true, true); gl.render(shot.sc, c); const D = new Uint8Array(W * H * 4); gl.readRenderTargetPixels(rt, 0, 0, W, H, D); gl.setRenderTarget(null); gl.setScissorTest(sc); gl.setClearColor(oc, oa); rt.dispose(); shot.sc.remove(obj); obj.traverse(o => o.geometry && o.geometry.dispose()); if (old) space(old);
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'), I = x.createImageData(W, H); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const s = (j * W + i) * 4, d = ((H - 1 - j) * W + i) * 4, a = D[s + 3], q = a ? 255 / a : 0; I.data[d] = D[s] * q; I.data[d + 1] = D[s + 1] * q; I.data[d + 2] = D[s + 2] * q; I.data[d + 3] = a; } x.putImageData(I, 0, 0); return cv.toDataURL('image/png');
   }
-  return { init, space, Bld, part, side, fair, craft, station, PORT, astro, flagM, rover, luna, snap, cache, get mats() { return M; } };
+  return { LOOK, bellAt, init, space, Bld, part, side, fair, craft, station, PORT, astro, flagM, rover, luna, snap, cache, get mats() { return M; } };
 })();
