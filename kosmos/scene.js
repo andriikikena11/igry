@@ -365,6 +365,7 @@ const Scene3D = (() => {
     if (!isMap) {
       camN.fov = 45; camN.aspect = a; camN.near = Math.max(api.eva ? .15 : .3, len(vw.off) * .03); camN.far = 4e5; camN.updateProjectionMatrix(); camN.quaternion.copy(cam.quaternion); const c = mul(vw.off, -1);
       crafts.forEach(g => g.visible = false); ships.forEach(x => { if (x.body !== s.body) return; const g = craft(x), rel = x === s ? [0, 0, 0] : add(x.r, s.r, -1); if (len(rel) > 60e3) return; g.visible = !x.gone; pose(x, g); g.position.set(...add(add(rel, c), x.nose, g.lift || 0)); });
+      if (api.op && api.op.g) { const o = api.op, F = api.gf; if (o.root === 'ground' && F) { if (o.g.parent !== near) near.add(o.g); o.g.position.set(...add(c, evaPos(F, { x: o.at[0], y: api.hgt(...o.at), z: o.at[1] }))); o.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(F.east), V(F.up), V(F.south))); } else if (o.root === 'craft') { const g = crafts.get(o.s.uid); if (g && o.g.parent !== g) g.add(o.g); if (g && g.pay && g.pay.visible === !!o.hide) g.pay.visible = !o.hide; } }
       debris.forEach(d => d.o.position.set(...add(c, d.p))); if (api.boomP) boom.position.set(...add(add(c, api.boomP), s.nose, 12)); grd(s, c, here); { const g = s.fake ? { h: s.fh } : craft(s), R = Math.max(9, g.h * .62), m = add(c, s.nose, g.h * .5), S = sunL.shadow.camera; sunL.target.position.set(...m); sunL.position.set(...add(m, here, 400)); S.left = S.bottom = -R; S.right = S.top = R; S.near = 1; S.far = 900; S.updateProjectionMatrix(); } Model.space(b.atm && len(s.r) - b.R < b.atm.top ? 1 : .42); stations(s, c); evaPose(s, c); amb.intensity = .55 * b.atm && len(s.r) - b.R < b.atm.top ? 1 : .45;
       gl.clearDepth(); gl.render(near, camN);
     }
@@ -449,6 +450,6 @@ const Scene3D = (() => {
     return out;
   }
   const height = x => craft(x).h;
-  api = { ships: [], height, main: 'chase', eva: null, explore, pick, elev, heights, REL, exU: exU.body, exs: exU, hgt, init, frame, event, reset, clearDebris, user, bodies: [] };
+  api = { op: null, craftOf: s => crafts.get(s.uid), ships: [], height, main: 'chase', eva: null, explore, pick, elev, heights, REL, exU: exU.body, exs: exU, hgt, init, frame, event, reset, clearDebris, user, bodies: [] };
   return api;
 })();
