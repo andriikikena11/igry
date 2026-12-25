@@ -26,7 +26,7 @@ button:disabled{opacity:.4;cursor:default}
 </style>
 
 <div id="hud"><header id="top">
-<div><span>Висота</span><b id="alt">0</b><small id="altU">м</small></div>
+<div><span id="altL">Висота</span><b id="alt">0</b><small id="altU">м</small></div>
 <div><span id="spdL">Швидкість</span><b id="spd">0</b><small id="spdU">м/с</small></div>
 <div class="ap"><span>Апогей</span><b id="ap">0</b><small id="apU">км</small></div>
 <div class="pe"><span>Перигей</span><b id="pe">0</b><small id="peU">км</small></div>
@@ -34,6 +34,10 @@ button:disabled{opacity:.4;cursor:default}
 <div><span id="nxL">До апогею</span><b class="m" id="nx">–</b></div>
 <div><span>Запас Δv</span><b class="m" id="dv">–</b></div>
 <div><span>Верт. швидк.</span><b class="m" id="vs">0 м/с</b></div>
+<div><span>Нахил ракети</span><b class="m" id="pit">90°</b></div>
+<div><span>Повітря</span><b class="m" id="tmp">–</b></div>
+<div><span>Тиск</span><b class="m" id="prs">–</b></div>
+<div><span>Число Маха</span><b class="m" id="mach">–</b></div>
 </header>
 
 <style>
@@ -121,7 +125,7 @@ button:disabled{opacity:.4;cursor:default}
 <div id="ang"><button id="am" aria-label="Кут мінус 1 градус">−</button><b id="angT">90°</b><button id="ap1" aria-label="Кут плюс 1 градус">+</button></div>
 </div></div>
 <div id="dirs" hidden><button data-m="manual">Вручну</button><button data-m="pro">За курсом</button><button data-m="ret">Проти курсу</button><button id="navb">Навігатор</button></div>
-<div id="warp"><button id="wm" aria-label="Сповільнити час">−</button><button id="wT" aria-label="Пауза або продовжити">Час ×1</button><button id="wp" aria-label="Прискорити час">+</button></div>
+<div id="warp"><button id="padB" aria-label="Пульт керування: показати або сховати" aria-pressed="false">Пульт</button><button id="wm" aria-label="Сповільнити час">−</button><button id="wT" aria-label="Пауза або продовжити">Час ×1</button><button id="wp" aria-label="Прискорити час">+</button></div>
 </section>
 
 <style>
@@ -160,7 +164,7 @@ dialog::backdrop{background:#000b}
 @media(max-height:560px){#hpal{height:112px}#hpal button{grid-template-rows:46px auto}#hpal svg{height:46px}#hpal small{display:none}#hpal.big svg{height:90px}}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" id="defs"><defs id="sprs"></defs></svg>
-<nav id="side"><button id="menuB" aria-label="Меню"><svg viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button><button id="mapB" aria-label="Перемкнути вид: ракета або космос"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4" fill="currentColor"/><ellipse cx="12" cy="12" rx="10.5" ry="4.2" transform="rotate(-24 12 12)"/></svg><small id="mapT">Космос</small></button><button id="freeB" aria-label="Огляд космосу без корабля" hidden><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg><small>Огляд</small></button></nav>
+<nav id="side"><button id="menuB" aria-label="Меню"><svg viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button><button id="mapB" aria-label="Перемкнути вид: ракета або космос"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4" fill="currentColor"/><ellipse cx="12" cy="12" rx="10.5" ry="4.2" transform="rotate(-24 12 12)"/></svg><small id="mapT">Космос</small></button><button id="eyeB" aria-label="Дивитися із землі очима людини" hidden><svg viewBox="0 0 24 24"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><small id="eyeT">Із землі</small></button><button id="freeB" aria-label="Огляд космосу без корабля" hidden><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg><small>Огляд</small></button></nav>
 <div id="arr" aria-hidden="true"><div id="arT"><svg viewBox="0 0 90 90"><path d="M16 70A40 40 0 0 1 66 22" fill="none" stroke="#fff" stroke-width="15"/><path d="M58 3L88 27L52 42Z" fill="#fff"/><path d="M16 70A40 40 0 0 1 66 22" fill="none" stroke="#1f6feb" stroke-width="9"/><path d="M61 9L82 26L56 37Z" fill="#1f6feb"/></svg><b></b></div></div><div id="arH" aria-hidden="true"><svg viewBox="0 0 40 56"><path d="M20 3L37 24H27V53H13V24H3Z" fill="#1f6feb" stroke="#fff" stroke-width="3"/></svg><b></b></div>
 <section id="exp" aria-label="Огляд космосу" hidden><div id="expT"><button id="exB" aria-label="Назад">←</button><b id="exN"></b><button id="exX">До ракети</button></div><div id="exTb"></div><div id="expP"></div><div id="exTm"><label for="exD">Час</label><input id="exD" type="range" min="0" max="1000" value="0"><b id="exDt"></b></div></section>
 <section id="eva" aria-label="Прогулянка поверхнею" hidden><div id="joy"><i></i></div><p id="evT"></p><div id="evB"><button data-e="jump">Стрибок</button><button data-e="flag">Прапор</button><button data-e="dig">Зразок</button><button data-e="back" class="red">До корабля</button></div></section>
@@ -256,7 +260,34 @@ body{display:block;background:#0b1013}
 #menu,#menu[open]{width:min(620px,calc(100vw - 14px));max-height:calc(100% - 14px)}#menu[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tiles button{min-height:74px;text-align:left;padding:9px 13px;font-size:19px;line-height:1.1}.tiles small{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-top:3px}.tiles .go small{color:#fff}.tog{display:flex;justify-content:space-between;align-items:center;min-height:48px;border-top:1px solid #b9c2c1;gap:12px}.tog input{width:24px;height:24px;accent-color:var(--red)}#lnk{width:100%;min-height:44px;border:1px solid #aab5b4;border-radius:7px;padding:0 9px;-webkit-user-select:text;user-select:text}
 #hub,#han{height:calc(100% - 12px)}#hpal img{width:86px;height:70px;object-fit:contain;pointer-events:none;display:block}#hpal.big{height:236px}#hpal.big button{width:112px;grid-template-columns:1fr;grid-template-rows:166px auto auto;text-align:center;justify-items:center}#hpal.big img{width:100px;height:166px}.mis .im{background:linear-gradient(#22303a,#5b7078)}.mis .im img{width:100%;height:100%;object-fit:contain;display:block}img[data-im]{opacity:0}#hpal button{background:linear-gradient(#dfe5e6,#fff)}
 @media(max-height:700px){#hpal.big{height:176px}#hpal.big button{grid-template-rows:110px auto}#hpal.big img{height:110px}#hpal.big small{display:none}}
-@media(max-height:520px) and (min-width:560px){#desk,#man{grid-column:auto;grid-row:auto;overflow:visible}#low{bottom:12px;left:90px;right:170px}#ctl{grid-template-columns:60px 216px minmax(0,1fr) 140px}#ctl>div:last-child{grid-column:4}#side{top:60px}#mid{align-self:end}#warp{position:fixed;left:330px;bottom:10px}#dirs{position:fixed;left:330px;right:170px;bottom:62px;grid-template-columns:1fr 1fr}#low{left:330px!important;right:170px!important;bottom:62px!important}#data{display:none}#hint{max-width:62%}}
+@media(max-height:520px) and (min-width:560px){#desk,#man{grid-column:auto;grid-row:auto;overflow:visible}}
+</style>
+<style>
+/* Компактний екран польоту: симуляція головна, пульт лише коли він потрібен */
+#top{padding:3px 10px 4px;gap:2px 6px}#top div{display:block;line-height:1.05}#top div span{font-size:11.5px}#top b{font-size:17px}#top small{font-size:11.5px;margin-left:2px}#top b.m{font-size:15px}
+#guide{padding:0 8px;gap:4px}#ships{width:fit-content;max-width:calc(100% - 58px);grid-auto-columns:auto;padding:3px;gap:3px;border-radius:9px}#ships button{min-height:30px;padding:2px 10px;font-size:13.5px;border-radius:7px;white-space:nowrap}#ships button small{display:inline;font-size:12px;margin-left:5px}
+#steps{max-width:150px;padding:0}#steps i{height:3px}#hint{font-size:14px;line-height:1.2;min-height:28px;padding:4px 10px;gap:7px;max-width:calc(100% - 56px)}#hint b{font-size:12px}
+#side,.two #side{top:calc(env(safe-area-inset-top) + 44px);right:8px;gap:6px}#side button{width:46px;min-height:42px;padding:4px 1px}#side svg{width:23px;height:23px}#side small{font-size:11px}
+#low{left:8px;right:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}#low #say,#low #acts{flex:0 0 auto}#low #acts{width:100%}#acts:empty{display:none}#acts button{min-height:36px;padding:3px 9px;font-size:13.5px}@media(max-width:380px){#acts button{padding:3px 7px;font-size:13px}}#ships button{position:relative}#ships button::after{content:"";position:absolute;inset:-6px 0}#say{padding:5px 12px;font-size:14.5px}#say{max-width:100%}#acts{gap:6px}
+#jobB,#cashB{min-height:32px;padding:0 11px;font-size:13.5px}#jobB{max-width:calc(100% - 100px)}#data{font-size:12.5px;padding:3px 9px;display:none}#hud:has(#top.more)~main #data{display:block}
+#desk{gap:6px;padding-left:max(8px,calc(50vw - 420px));padding-right:max(8px,calc(50vw - 420px));padding-bottom:calc(env(safe-area-inset-bottom) + 6px)}#desk button{position:relative}#desk button::after,#acts button::after{content:"";position:absolute;inset:-3px}#acts button{position:relative}
+#ctl{grid-template-columns:46px minmax(0,1fr) 112px;gap:9px}#thr{min-height:138px}#thr b{font-size:14px;left:3px;right:3px}#mid{gap:6px}#mid button{min-height:34px;font-size:14.5px}#mid #go{min-height:40px;font-size:16.5px}#fuel{font-size:12.5px}#fuel div{height:6px}
+#dial{width:102px;height:102px;margin-bottom:4px}#ang{grid-template-columns:35px 1fr 35px;height:34px;margin-top:-12px}#ang button{min-height:34px;font-size:18px}#ang b{font-size:14px;margin:0 3px}
+#dirs{gap:6px}#dirs button{min-height:33px;font-size:13.5px}
+#warp{grid-template-columns:auto 38px 92px 38px;gap:6px;justify-content:center}#warp button{min-height:34px;font-size:18px;padding:0}#warp #wT{font-size:14px;line-height:1.1}#wT small{display:block;font-size:11.5px;font-weight:400;color:#c9d4d8}#warp #padB{font-size:14px;padding:0 12px;background:#12191cd9;color:#fff}#warp #padB[aria-pressed=true]{background:#fff;color:var(--ink)}
+#desk.mini{display:flex;flex-wrap:wrap;align-items:center;justify-content:center}#desk.mini>#ctl:not([hidden]),#desk.mini #mid{display:contents}#desk.mini #thr,#desk.mini #ctl>div:last-child,#desk.mini #cut,#desk.mini #max,#desk.mini #dirs,#desk.mini.ngo #go,#desk.mini.nau #auto{display:none!important}
+#desk.mini #go{flex:1 1 52%;max-width:300px;min-height:42px;order:1}#desk.mini #auto{flex:1 1 30%;max-width:190px;min-height:38px;order:2;font-size:14.5px;padding:0 10px}#desk.mini::before{content:"";flex:0 0 100%;order:3;height:0;margin-top:-6px}#desk.mini #warp{order:4;flex:0 0 auto}#desk.mini #fuel{order:5;flex:0 1 76px;font-size:11.5px;line-height:1.15}#desk.mini #fuel div{height:5px}
+#op{padding:9px 12px calc(9px + env(safe-area-inset-bottom))}#op p{font-size:14.5px;margin:6px 0}.opt b{font-size:16px}#op ol{margin-top:6px;gap:5px;font-size:12.5px}#op li{padding:2px 8px}#op button{min-height:40px;font-size:15px}#op .opt button{min-height:32px;font-size:13.5px}.opb{gap:6px}.opv input{margin:9px 0}
+#eva{padding:0 10px calc(env(safe-area-inset-bottom) + 8px);grid-template-columns:104px minmax(0,1fr);gap:10px}#joy{width:104px;height:104px}#joy i{width:42px;height:42px;margin:-21px}#evB{gap:6px;justify-self:end;width:min(100%,220px)}#evB button{min-height:38px;font-size:14.5px;padding:2px 6px}#evT{font-size:14px;padding:4px 10px}
+#dock{padding:0 8px calc(env(safe-area-inset-bottom) + 8px);grid-template-columns:120px minmax(0,1fr) 84px}#dkS{width:122px;height:122px}#dkI{font-size:13.5px}#dkI b{font-size:19px}#dkP{grid-template-columns:repeat(3,50px)}#dkP button{min-height:40px}
+#exp{max-height:44%;padding-top:7px;gap:5px}#expT b{font-size:18px}#expT button{min-height:36px}#exTb button{min-height:34px;font-size:14px}#expP{font-size:14.5px}#expP .im{height:110px}
+#arT b,#arH b{font-size:14px}#arH{left:max(58px,calc(50vw - 370px))}
+body:has(#top.more) #side,body.two:has(#top.more) #side{top:calc(env(safe-area-inset-top) + 106px)}
+body.eye #hint,body.eye #steps,body.eye #ctl>div:last-child,body.eye #dirs,body.eye #data{display:none!important}
+@media(max-height:520px) and (min-width:560px){#desk{left:auto;right:0;width:calc(350px + env(safe-area-inset-right));padding:0 calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 6px) 0!important}#ctl{grid-template-columns:46px minmax(0,1fr) 112px}#ctl>div:last-child{grid-column:3}#thr{min-height:126px}
+#side,.two #side{display:flex;top:calc(env(safe-area-inset-top) + 42px)}#guide{max-width:56%}#hint{max-width:100%}
+#low{left:calc(env(safe-area-inset-left) + 8px)!important;right:calc(env(safe-area-inset-right) + 366px)!important}body:not(.nodesk):not(.ex) #low{bottom:calc(env(safe-area-inset-bottom) + 6px)!important}#low #acts{justify-content:flex-start}
+#eva{grid-template-columns:104px 220px;justify-content:space-between}#arH{left:auto;right:300px}}
 </style>
 <style>
 html{height:100vh;background:#0b1013}body{-webkit-touch-callout:none;overscroll-behavior:none;position:fixed;inset:0}

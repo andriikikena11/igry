@@ -3,13 +3,21 @@ const Sim = (() => {
   const { B, G0, DEG, DAY, TAU, add, mul, dot, cross, len, unit, clamp, rot, rel, orbit: orb, kepler, lambert, escapeV } = Space;
   const SITE = { lat: 28.6 * DEG, lon: -80.6 * DEG };
 
-  const AIR = [[0,1.225,7.249],[25,3.899e-2,6.349],[30,1.774e-2,6.682],[40,3.972e-3,7.554],[50,1.057e-3,8.382],[60,3.206e-4,7.714],[70,8.77e-5,6.549],[80,1.905e-5,5.799],[90,3.396e-6,5.382],[100,5.297e-7,5.877],[110,9.661e-8,7.263],[120,2.438e-8,9.473],[130,8.484e-9,12.636],[140,3.845e-9,16.149]];
+  // Стандартна атмосфера США 1976: густина кг/м³, тиск у частках від земного, температура °C. Між точками — плавна експонента
+  const AIR = [[0,1.225],[2,1.0066],[4,.8194],[6,.6601],[8,.5258],[10,.4135],[11,.3648],[12,.3119],[14,.2279],[16,.1665],[18,.1216],[20,.0889],[25,.04008],[30,.01841],[35,8.463e-3],[40,3.996e-3],[45,1.966e-3],[50,1.027e-3],[55,5.681e-4],[60,3.097e-4],[65,1.632e-4],[70,8.283e-5],[75,3.992e-5],[80,1.846e-5],[85,8.22e-6],[90,3.416e-6],[95,1.393e-6],[100,5.604e-7],[110,9.708e-8],[120,2.222e-8],[130,8.152e-9],[140,3.831e-9]];
+  const PRS = [[0,1],[2,.7846],[5,.5334],[8,.3518],[11,.2240],[15,.1195],[20,.05457],[25,.02516],[32,8.77e-3],[40,2.834e-3],[47,1.095e-3],[52,5.83e-4],[61,1.76e-4],[71,4.2e-5],[80,1.04e-5],[86,3.69e-6],[100,3.16e-7],[120,2.5e-8]];
+  const TMP = [[0,15],[11,-56.5],[20,-56.5],[32,-44.7],[47.4,-2.5],[51.4,-2.5],[71.8,-58.5],[86,-86.3],[91,-86.3],[100,-78],[110,-33],[120,87],[140,287],[200,581],[400,723]];
+  const tab = (T, k, lin) => { let i = T.length - 1; while (i && T[i][0] > k) i--; if (i === T.length - 1) { if (lin) return T[i][1]; i--; } const p = T[i], q = T[i + 1], w = (k - p[0]) / (q[0] - p[0]); return lin ? p[1] + (q[1] - p[1]) * w : p[1] * Math.pow(q[1] / p[1], w); };
+  const temp = alt => tab(TMP, Math.max(0, alt) / 1000, 1), sound = (b, alt) => b.id === 'earth' ? 20.05 * Math.sqrt(273.15 + temp(Math.min(alt, 9e4))) : 300;
+  // Шари земної атмосфери за NASA
+  const LAYERS = [[0, 'Тропосфера'], [12e3, 'Стратосфера', 'Стратосфера, 12 км: тут озоновий шар'], [50e3, 'Мезосфера', 'Мезосфера, 50 км: тут згоряє більшість метеорів'], [80e3, 'Термосфера', 'Термосфера, 80 км: тут світяться полярні сяйва'], [700e3, 'Екзосфера']];
+  const layer = alt => { let i = LAYERS.length - 1; while (i && LAYERS[i][0] > alt) i--; return LAYERS[i]; };
   function rho(b, alt) {
     if (!b.atm || alt > b.atm.top) return 0; const h = Math.max(0, alt);
     if (b.id !== 'earth') return b.atm.rho0 * Math.exp(-h / b.atm.H);
-    let i = AIR.length - 1; const k = h / 1000; while (i && AIR[i][0] > k) i--; return AIR[i][1] * Math.exp(-(k - AIR[i][0]) / AIR[i][2]);
+    return tab(AIR, h / 1000);
   }
-  const press = (b, alt) => b.atm ? b.atm.p0 * Math.exp(-Math.max(0, alt) / b.atm.H) : 0;
+  const press = (b, alt) => b.id === 'earth' ? alt > 12e4 ? 0 : tab(PRS, Math.max(0, alt) / 1000) : b.atm ? b.atm.p0 * Math.exp(-Math.max(0, alt) / b.atm.H) : 0;
   function cd(m) { return m < .7 ? .3 : m < 1.15 ? .3 + (m - .7) / .45 * .28 : .24 + .34 * Math.exp(-(m - 1.15) / 1.4); }
 
   // Обертання поверхні: кут, базис та швидкість повітря
@@ -84,7 +92,8 @@ const Sim = (() => {
   function assign(s, x) { // куди сідати ступеню
     s.tgt = null; if (x.ret === 'tower' && x.fins) { s.how = 'tower'; s.tgt = siteOff(x.padSite, -s.towerX, 0); s.hold = 34; } else if (x.ret === 'pad' || x.ret === 'tower') { s.how = 'pad'; s.tgt = siteOff(x.padSite, -900, 260); } else s.how = 'sea';
     if (s.how !== 'sea') { const p = backPlan(s), y = cur(s), ve = y.isp * G0, can = ve * Math.log(mass(s) / Math.max(1, mass(s) - y.prop)); if (p && p.d * 1.15 + 1250 < can) { s.bs = 'back'; return; } s.how = 'sea'; s.hold = 0; s.tgt = null; s.far = 1; s.bs = 'coast'; }
-    const c = JSON.parse(JSON.stringify(s)); c.ghost = 1; c.events = []; for (let i = 0; i < 1500 && c.phase === 'fly' && len(c.r) - B.earth.R > 300; i++) advance(c, 1); s.tgt = spaceToFixed(B.earth, unit(c.r), c.t);
+    const c = JSON.parse(JSON.stringify(s)); c.ghost = 1; c.events = []; for (let i = 0; i < 1500 && c.phase === 'fly' && len(c.r) - B.earth.R > 300; i++) advance(c, 1); // Решітчасті стерна гасять бічну швидкість: ціль трохи ближче, щоб підходити майже прямовисно
+    { let p = unit(c.r); const w = airspeed(s), q = unit(add(w, p, -dot(w, p))); if (s.fins) p = unit(add(p, q, -2500 / B.earth.R)); s.tgt = spaceToFixed(B.earth, p, c.t); }
   }
   function finish(s, m) { s.phase = 'end'; s.throttle = 0; s.auto = false; s.nav = null; say(s, m, 'bad'); }
   // Чи під апаратом вода: перевіряє карта Землі, якщо вона завантажена
@@ -101,6 +110,10 @@ const Sim = (() => {
   }
 
   // ---- Автопілоти ----
+  // Кут над горизонтом залежно від висоти, км: крива за даними польоту «Сатурн-5» «Аполлон-11»
+  const PITCH = [[0, 90], [.4, 90], [2, 82], [4, 75], [7.8, 64], [13.6, 52], [20, 44], [30, 35], [44, 28], [66, 22]];
+  // Слабким верхнім ступеням потрібна крутіша дуга
+  function loft(s) { if (s.kq) return s.kq; const n = s.stages[1]; let k = 1; if (n) { let m = s.pay ? s.pay.mass : 0; for (const x of s.stages.slice(1)) m += x.dry + x.prop; const q = n.vac / m / G0; k = q < .5 && s.twr0 < 1.3 ? .82 : q < .7 ? .9 : q < 1 ? .95 : 1; } return s.kq = clamp(Math.min(k, .8 + ((s.twr0 || 1.4) - 1.12) * 4), .75, 1) * (1 + clamp(((s.twr0 || 1.4) - 1.6) * .3, 0, .15)); }
   // Виведення: програма кута в атмосфері, далі термінальне наведення
   function guide(s) {
     const b = B[s.body], rm = len(s.r), alt = rm - b.R, f = frame(s), goal = b.R + s.target * 1000, x = cur(s), g = b.mu / (rm * rm);
@@ -108,8 +121,12 @@ const Sim = (() => {
     if (s.np && s.met > 8) { const h = unit(cross(s.np, f.up)), wn = dot(s.v, s.np), pn = dot(s.r, s.np); s.n = unit(add(s.np, h, clamp((wn + pn / 90) / 900, -.2, .2))); }
     const vr = dot(s.v, f.up), dense = b.atm && (alt < Math.min(b.atm.top * .33, 9 * b.atm.H) && s.si === 0 || s.q > 1500), m = mass(s), p = press(b, alt), aT = Math.max(.01, full(s, alt) / m), h0 = s.target * 1000, lim = b.atm ? 40 : clamp(Math.sqrt(b.mu / goal) / (.8 * Math.sqrt(2 * h0 / g)), 2.2 * g, 40);
     if (dense) {
-      const pro = progradeAngle(s), hs = b.atm.H / 7600; let a = 90 - 68 * Math.pow(clamp((alt - 400 * hs) / (68000 * hs), 0, 1), s.twr0 > 1.5 ? .5 : .54 + Math.max(0, 1.32 - (s.twr0 || 1.4)) * 2.2); if (s.q > 3000) a = clamp(a, pro - 4, pro + 4);
+      const pro = progradeAngle(s), hs = b.atm.H / 7600; let a = 90 - (90 - tab(PITCH, Math.max(0, alt) / hs / 1000, 1)) * (s.kp || loft(s)); if (s.q > 3000) a = clamp(a, pro - 4, pro + 4);
       if (len(airspeed(s)) < 50) a = 90; s.cmd = a; const pw = x.b ? (x.b.vac * x.b.n + x.vac * .55) / m : x.vac / m; s.throttle = clamp(lim / pw, .3, 1); return;
+    }
+    if (b.atm && s.si === 0 && s.kind === 'ship') { // Ступінь, що невдовзі відділиться, і далі йде гравітаційним розворотом: ніс майже за курсом
+      const ve = x.isp * G0, dS = ve * Math.log(m / Math.max(1, m - Math.max(0, x.prop - (x.reserve || 0)))); if (s.gt === undefined && !x.b) s.gt = !!s.stages[1] && Math.max(0, x.prop - (x.reserve || 0)) / (x.vac / ve) < 50 ? 1 : 0;
+      if (s.gt || x.b) { const pw = x.b ? (x.b.vac * x.b.n + x.vac * .55) / m : x.vac / m; s.cmd = Math.max(5, progradeAngle(s) - 5 - clamp((orbit(s).ap - h0 * .75) / 6000, 0, 14)); s.throttle = clamp(lim / pw, .3, 1); return; }
     }
     const vh = Math.sqrt(Math.max(0, dot(s.v, s.v) - vr * vr)), vgo = Math.sqrt(b.mu / goal) - vh, tR = b.atm && s.si ? 1.9 * Math.max(0, goal - rm) / (Math.max(0, vr) + 350) : 0, k = clamp(Math.min(lim, b.atm ? Math.max(4, vgo / 12) : lim, tR > 5 ? Math.max(vgo / tR, 5) : lim) / aT, .0002, 1);
     if (vgo < Math.min(.5, .002 * Math.sqrt(b.mu / goal)) && alt > s.target * 700) { s.throttle = 0; s.auto = false; s.mode = 'pro'; say(s, 'Автопілот: двигун вимкнено'); if (s.then) { startNav(s, { do: 'raise', rT: b.R + s.then * 1000 }); say(s, 'Підіймаємо орбіту до ' + s.then + ' км'); s.then = 0; } return; }
@@ -123,22 +140,26 @@ const Sim = (() => {
     s.cmd = Math.asin(clamp(need / (aT * k), -.4, b.atm ? .85 : .97)) / DEG;
   }
   // Порада пілотові: кут і тяга, які зараз тримав би автопілот
-  function advice(s) { const c = Object.assign({}, s, { events: [], auto: true, hand: 1, nose: s.nose.slice(), then: 0 }); if (s.kind === 'booster') { boosterGuide(c, .3); s.bs = c.bs; s.tb = c.tb; s.vm = c.vm; if (c.nose !== s.nose) c.cmd = angleOf(s, c.bs === 'coast' ? unit(mul(airspeed(s), -1)) : c.nose); } else guide(c); return { cmd: c.cmd, thr: c.throttle, done: !c.auto, bs: c.bs }; }
+  function advice(s) { const c = Object.assign({}, s, { events: [], auto: true, hand: 1, nose: s.nose.slice(), then: 0 }); if (s.kind === 'booster') { boosterGuide(c, .3); s.bs = c.bs; s.tb = c.tb; s.vm = c.vm; if (c.nose !== s.nose) c.cmd = angleOf(s, c.bs === 'coast' ? unit(mul(airspeed(s), -1)) : c.nose); } else { guide(c); s.gt = c.gt; } return { cmd: c.cmd, thr: c.throttle, done: !c.auto, bs: c.bs }; }
   // Кінцева посадка: гальмування проти швидкості так, щоб зупинитися біля поверхні
-  function landBurn(s, alt) {
-    const b = B[s.body], g = b.g, va = airspeed(s), up = unit(s.r), sp = len(va), vd = -dot(va, up), vh = len(add(va, up, vd)), m = mass(s), aM = full(s, alt) / m, use = Math.min(aM * .82, Math.max(s.kind === 'booster' ? 36 : 28, g * 2.2)), h = Math.max(0, alt - (s.hold || 0) - (s.kind === 'booster' ? 1 : 4)), lat = lateral(s, h, vd);
+  function landBurn(s, alt, dt) { const n0 = s.nose; landAim(s, alt); if (s.hand || !dt) return; const to = s.nose; s.nose = n0; slew(s, to, s.kind === 'booster' ? 7 : 10, dt); }
+  function landAim(s, alt) {
+    const b = B[s.body], g = b.g, va = airspeed(s), up = unit(s.r), sp = len(va), vd = -dot(va, up), vh = len(add(va, up, vd)), m = mass(s), aM = full(s, alt) / m, use = Math.min(aM * .82, Math.max(s.kind === 'booster' ? 30 : 28, g * 2.2)), h = Math.max(0, alt - (s.hold || 0) - (s.kind === 'booster' ? 1 : 4)), lat = lateral(s, h, vd);
     if (g < .07 && s.kind === 'ship') { // крихітна гравітація: ведемо апарат на двигунах орієнтації
       const gap = add(mul(va, -1), up, -Math.min(6, Math.sqrt(.12 * h) + .25)), q = len(gap); s.nose = q > .02 ? unit(gap) : up; s.throttle = aM > 0 ? clamp(q / (aM * .05) * .5, 0, 1) : 0; return;
     }
-    if (lat && lat.d < h * .5 + 90) { // тягнемося до точки посадки, але не хилимось сильно
-      const vH = add(va, up, vd); if (sp > 28 && vd > 8) { const T = 2 * h / vd, Z = add(lat.e, vH, -h / vd), zl = len(Z), a = Math.min(8, 3 * zl / Math.max(1, T * T)); s.nose = unit(add(mul(va, -Math.max(12, use) / sp), Z, zl > .1 ? a / zl : 0)); }
-      else { const T = Math.max(2.5, h / Math.max(3, vd) * .8), wl = Math.min(lat.d / T, lat.d / 2.2), W = mul(lat.e, wl > .01 ? Math.min(wl, 9) / lat.d : 0); let q = mul(add(W, vH, -1), .8); const m1 = len(q), mx = .8 + Math.min(3, h * .1); if (m1 > mx) q = mul(q, mx / m1); s.nose = unit(add(mul(up, 9.8), q)); } }
+    if (lat && h > 260 && sp > 40) { const w = s.steerA; s.nose = unit(add(mul(va, -Math.max(12, use) / sp), w && s.bs === 'burn' ? mul(w, Math.min(1, 7 / Math.max(.01, len(w)))) : [0, 0, 0])); }
+    else if (lat && lat.d < h * 1.5 + 90) { // гасимо зсув і бічну швидкість водночас, щоб торкнутися рівно
+      const vH = add(va, up, vd), T = Math.max(2.2, 1.9 * h / Math.max(4, vd)); let q = add(mul(lat.e, 6 / (T * T)), vH, -4 / T); const m1 = len(q), mx = h > 60 ? 7 : .6 + h * .07; if (m1 > mx) q = mul(q, mx / m1);
+      s.nose = unit(add(mul(up, Math.max(9.8, Math.min(use, vd * vd / (2 * h + 1) + g))), q)); }
     else s.nose = vh > .8 && sp > 3 ? unit(add(mul(va, -1), up, Math.max(1, sp * .06))) : up;
     if (aM <= g * 1.02) { s.throttle = alt < 3000 && aM > 0 ? 1 : 0; return; }
     const kN = Math.max(.02, (use - g) * .8), cs = sp > 1 ? clamp(vd / sp, .05, 1) : 1, v9 = Math.sqrt(2 * kN * h / cs) + .7, vT = lat && lat.d < 400 && h < 220 && lat.d > 5 ? Math.min(v9, Math.max(1.2, h / (lat.d / 5.5))) : v9;
     // Коли вмикати двигун: прогноз гальмування з урахуванням опору повітря
-    if (s.bs !== 'burn') { if (vd > 0 && stopHeight(s, b, alt - vd * .4, sp, vd / sp, m, g + kN) < 25 + sp * (s.kind === 'ship' ? .3 : .12)) s.bs = 'burn'; else { s.throttle = 0; return; } }
+    if (s.bs !== 'burn') { if (vd > 0 && (s.kind !== 'booster' || alt < 13000) && stopHeight(s, b, alt - vd * .4, sp, vd / sp, m, g + kN) < 25 + sp * (s.kind === 'ship' ? .3 : .12)) s.bs = 'burn'; else { s.throttle = 0; return; } }
     if (s.kind === 'booster' && s.bs === 'burn' && h > 1500 && sp < vT * .7) { s.bs = 'fall'; s.throttle = 0; return; }
+    if (s.kind === 'booster' && vd > 8 && (h > 45 && vd > 30 || sp > v9 * 1.03) && !(h < 260 && lat && lat.d > Math.max(12, h * .25) && sp < 90)) { // стала тяга, за якої швидкість згасне саме біля поверхні
+      let lo = g, hi = aM; for (let i = 0; i < 9; i++) { const q = (lo + hi) / 2; if (stopHeight(s, b, h, sp, vd / sp, m, q) < 1) lo = q; else hi = q; } s.throttle = clamp(hi / aM, .03, 1); return; }
     const vv = sp > 3 && vd > 0 ? sp : vd, acc = g * cs + (vT > 1.6 && vv > vT * .6 ? kN : 0) + clamp((vv - vT) * 1.6, -g - kN, 60);
     s.throttle = clamp(acc / (sp > 3 ? 1 : Math.max(.3, dot(s.nose, up))) / aM, 0, 1);
   }
@@ -147,8 +168,8 @@ const Sim = (() => {
     let w = v * c, x2 = Math.sqrt(Math.max(0, v * v - w * w)); const r0 = b.R + h, g = b.mu / r0 ** 2;
     for (let i = 0; i < 900 && v > 1 && h > -50; i++) { const dt = Math.max(.1, Math.min(1, v / a / 25)), d = (a + .5 * rho(b, h) * v * v * CA / m) / v * dt; w += (g - x2 * x2 / r0) * dt - w * d; x2 -= x2 * d; v = Math.hypot(w, x2); h -= w * dt; if (w < 0) break; } return h;
   }
-  // Прогноз падіння: скільки метрів по горизонталі й секунд до поверхні з опором і гальмуванням
-  function fallRange(s, b, h, w, x, m) { const X = cur(s), CA = 1.25 * Math.PI * X.dia * X.dia / 4 * .8, k = 16; let d = 0, t = 0; for (let i = 0; i < 900 && h > 0; i++) { const v = Math.hypot(w, x), dt = Math.min(1, Math.max(.15, h / Math.max(20, v) / 12)), br = v * v / (2 * k) * Math.max(.2, w / Math.max(1, v)) > h && w > 0 ? k + 9.8 : 0, a = (.5 * rho(b, h) * v * v * CA / m + br) / Math.max(1, v) * dt; w += 9.7 * dt - w * a; x -= x * Math.min(1, a); h -= w * dt; d += x * dt; t += dt; if (br && w < 3) break; } return [d, t]; }
+  // Куди ступінь упаде без кермування: той самий політ наперед, грубішим кроком
+  function foresee(s) { const c = Object.assign({}, s, { ghost: 1, events: [], seen: {}, tgt: null, steerA: null, hold: 0, nose: s.nose.slice(), stages: [Object.assign({}, cur(s))] }); let i = 0; while (c.phase === 'fly' && i++ < 400 && len(c.r) - B.earth.R > 30) advance(c, .5); return { u: spaceToFixed(B.earth, unit(c.r), c.t), T: c.t - s.t }; }
   // Горизонтальний промах відносно точки посадки
   function lateral(s, h, vd) { if (!s.tgt || s.kind !== 'booster') return null; const T = siteFrame(B.earth, s.tgt, s.t), up = T.up, d = add(T.r, s.r, -1), e = add(d, up, -dot(d, up)); return { e, d: len(e) }; }
   function backPlan(s) { const mu = B.earth.mu; let best = null; for (let T = 180; T <= 620; T += 12) { const g = siteFrame(B.earth, s.tgt, s.t + T), l = lambert(s.r, mul(g.up, B.earth.R + 2000), T, mu, unit(cross(s.r, g.r))); if (!l) continue; const d = len(add(l.v1, s.v, -1)); if (!best || d < best.d) best = { d, T }; } return best; }
@@ -163,12 +184,16 @@ const Sim = (() => {
     const alt = len(s.r) - B.earth.R, va = airspeed(s), sp = len(va), up = unit(s.r), vd = -dot(va, up);
     if (s.bs === 'back') return boostback(s, dt); if (s.t < s.sepAt) { s.throttle = 0; return; }
     const m = mass(s), x = cur(s);
-    if (s.bs === 'entry') { s.nose = unit(mul(va, -1)); s.throttle = clamp(32 / (x.vac / m), 0, 1); const keep = m * (1 - Math.exp(-820 / (x.isp * G0))); if (sp < 1050 || x.prop < keep || alt < 25000) { s.bs = 'fall'; s.throttle = 0; } return; }
-    if (s.bs === 'coast') { slew(s, vd > 0 ? unit(mul(va, -1)) : unit(add(mul(va, -1), up, dot(va, up))), 6, .05); s.throttle = 0; if (vd > 0 && alt < 62000) { if (sp > 1250) { s.bs = 'entry'; say(s, s.name + ': гальмування перед атмосферою'); } else s.bs = 'fall'; } return; }
-    if (once(s, 'lb') && 0) return; const was = s.bs; landBurn(s, alt); if (was !== 'burn' && s.bs === 'burn') say(s, s.name + ': посадковий імпульс');
+    if (s.bs === 'entry') { s.nose = unit(mul(va, -1)); s.throttle = clamp(32 / (x.vac / m), 0, 1); const keep = m * (1 - Math.exp(-820 / (x.isp * G0))); if (sp < 1500 || x.prop < keep || alt < 25000) { s.bs = 'fall'; s.throttle = 0; } return; }
+    if (s.bs === 'coast') { slew(s, vd > 0 ? unit(mul(va, -1)) : unit(add(mul(va, -1), up, dot(va, up))), 6, .05); s.throttle = 0; if (vd > 0 && alt < 57000) { if (sp > 1350) { s.bs = 'entry'; say(s, s.name + ': гальмування перед атмосферою'); } else s.bs = 'fall'; } return; }
+    if (once(s, 'lb') && 0) return; const was = s.bs; landBurn(s, alt, dt); if (was !== 'burn' && s.bs === 'burn') say(s, s.name + ': посадковий імпульс');
   }
 
   function slew(s, to, rate, dt) { const c = clamp(dot(s.nose, to), -1, 1), a = Math.acos(c), k = rate * DEG * dt; if (a <= k || a < 1e-5) s.nose = to; else { let ax = cross(s.nose, to); if (len(ax) < 1e-6) ax = s.n; s.nose = unit(rot(s.nose, unit(ax), k)); } return a / DEG; }
+  // Найбільша швидкість розвороту, °/с: довгу ракету повертають повільно, короткий ступінь швидше
+  const turn = s => { const L = s.stages.slice(s.si).reduce((q, y) => q + y.len, 4), top = clamp(150 / L, 1.5, 6); return s.auto && B[s.body].atm ? Math.min(top, s.si ? 3 : clamp(65 / L, 1, 2.5)) : top; };
+  // Плавний розгін і гальмування обертання
+  function pivot(s, to, dt) { const off = Math.acos(clamp(dot(s.nose, to), -1, 1)) / DEG, top = turn(s), ac = top * .8, w = Math.min(top, (s.rw || 0) + ac * dt, Math.sqrt(2 * ac * off) + .02); s.rw = w; slew(s, to, w, dt); }
   const accel = s => { const x = cur(s); return x && x.prop > 0 ? x.vac / mass(s) : 0; };
   // Тривалість імпульсу dv з урахуванням ступенів
   function burnTime(s, dv) { let m = mass(s), t = 0; for (let i = s.si; i < s.stages.length && dv > 0; i++) { const x = s.stages[i], ve = x.isp * G0, d = Math.min(dv, ve * Math.log(m / Math.max(1, m - x.prop))); t += m * ve / x.vac * (1 - Math.exp(-d / ve)); dv -= d; m -= x.prop + x.dry; } return dv > 1 ? t + 1 : t; }
@@ -400,24 +425,26 @@ const Sim = (() => {
   function rk(s, dt) {
     const b = B[s.body], alt0 = len(s.r) - b.R;
     if (s.auto) (s.kind === 'booster' ? boosterGuide : guide)(s, dt);
-    if (s.mode === 'aim' && s.kind === 'booster') { const c = Object.assign({}, s, { events: [], auto: true, hand: 1, nose: s.nose.slice() }); boosterGuide(c, dt); s.bs = c.bs; s.tb = c.tb; s.vm = c.vm; if (c.bs === 'coast') { const va = airspeed(s); slew(s, unit(mul(va, -1)), 6, dt); } else slew(s, c.nose, 14, dt); }
-    else if (s.mode === 'pro' || s.mode === 'ret') slew(s, mul(progradeVec(s), s.mode === 'pro' ? 1 : -1), 6, dt);
-    else if (s.mode === 'manual' && !(s.auto && s.kind === 'booster')) { const f = frame(s), c = s.cmd * DEG; slew(s, add(mul(f.h, Math.cos(c)), f.up, Math.sin(c)), s.si ? 9 : 5, dt); }
+    if (s.mode === 'aim' && s.kind === 'booster') { const c = Object.assign({}, s, { events: [], auto: true, hand: 1, nose: s.nose.slice() }); boosterGuide(c, dt); s.bs = c.bs; s.tb = c.tb; s.vm = c.vm; if (c.bs === 'coast') { const va = airspeed(s); slew(s, unit(mul(va, -1)), 6, dt); } else slew(s, c.nose, 9, dt); }
+    else if (s.mode === 'pro' || s.mode === 'ret') pivot(s, mul(progradeVec(s), s.mode === 'pro' ? 1 : -1), dt);
+    else if (s.mode === 'manual' && !(s.auto && s.kind === 'booster')) { const f = frame(s), c = s.cmd * DEG; pivot(s, add(mul(f.h, Math.cos(c)), f.up, Math.sin(c)), dt); }
     if (s.phase !== 'fly') return;
     s.angle = angleOf(s, s.nose); if (s.mode !== 'manual') s.cmd = s.angle;
     const x = cur(s), P0 = power(s, press(b, alt0)), m0 = mass(s), u = s.nose, dia = Math.max(x ? x.dia : 0, s.hasFair ? s.fair.dia : 0, s.pay && s.pay.crew ? 4.6 : s.pay && s.pay.shield ? 4.2 : 1.5), L = s.stages.slice(s.si).reduce((a, y) => a + y.len, 4), A = Math.PI * dia * dia / 4;
-    const flow = P0.f + P0.fb * (x && x.b ? x.b.n : 0), k = P0.T > 0; let drag0 = 0;
+    const flow = P0.f + P0.fb * (x && x.b ? x.b.n : 0), k = P0.T > 0; let drag0 = 0; const snd = sound(b, alt0);
     const acc = (r, v, tt) => {
       const rm = len(r), alt = rm - b.R, m = m0 - flow * tt; let a = mul(r, -b.mu / (rm * rm * rm));
       if (k) a = add(a, u, power(s, press(b, alt)).T / m);
       if (glide) a = add(a, glide); const d = rho(b, alt); if (d > 0) {
         const va = add(v, airVel(b, r), -1), sp = wing ? 0 : len(va), c = sp > 1 ? dot(va, u) / sp : 1, s2 = Math.max(0, 1 - c * c);
-        const D = .5 * d * sp * ((c < -.5 ? 1.25 : cd(sp / 300)) * A * (x && x.b ? 1.8 : 1) * Math.abs(c) + 1.1 * s2 * dia * L + (s.chute ? s.pay.chute : 0)); a = add(a, va, -D / m);
+        const D = .5 * d * sp * ((c < -.5 ? 1.25 : cd(sp / snd)) * A * (x && x.b ? 1.8 : 1) * Math.abs(c) + 1.1 * s2 * dia * L + (s.chute ? s.pay.chute : 0)); a = add(a, va, -D / m);
         if (!tt) { drag0 = D * sp / m; s.q = .5 * d * sp * sp; s.bend = s.q * Math.sqrt(s2); s.heat = 1.74e-4 * Math.sqrt(d) * sp ** 3; }
       } else if (!tt) s.q = s.heat = s.bend = 0;
       return a;
     };
-    let glide = null; const wing = s.pay && s.pay.wings && b.atm && s.si >= s.stages.length - 1 && !s.hasFair && s.met > 900 && alt0 < 24000 && !P0.T; if (wing) { const va = airspeed(s), sp = len(va), up = unit(s.r), w = dot(va, up), g = Math.asin(clamp(w / Math.max(1, sp), -1, 1)), S = s.pay.wings, q = .5 * rho(b, alt0) * sp * sp, sink = alt0 < 700 ? Math.max(.8, alt0 * .11) : sp * .33, gc = -Math.asin(clamp(sink / Math.max(30, sp), 0, .8)), aw = Math.min(q * S * 1.15 / m0, Math.max(0, (gc - g) * sp * .9 + b.g * Math.cos(g))), cl = aw * m0 / Math.max(1, q * S), e = unit(va), L = unit(add(up, e, -dot(up, e))); glide = add(mul(L, aw), e, -q * S * (.02 + .16 * cl * cl) / m0); s.nose = unit(add(e, L, .12)); s.glide = 1; } else if (s.kind === 'booster' && s.fins && s.tgt && s.q > 300 && alt0 > 60) { const L0 = lateral(s, alt0, 0); if (L0) { const va = airspeed(s), up = unit(r_(s)), vd = -dot(va, up), vh = add(va, up, vd), hs = len(vh); if (!s.fp || s.t - s.fpt > .4) { s.fp = fallRange(s, b, alt0, vd, hs, m0); s.fpt = s.t; } const T = Math.max(3, s.fp[1] - (s.t - s.fpt)), Z = add(L0.e, vh, hs > 1 ? -(s.fp[0] - hs * (s.t - s.fpt)) / hs : 0); let a = mul(Z, 2.6 / (T * T)); const m1 = len(a), mx = Math.min(9, s.q * L * dia * .42 / m0); if (m1 > mx) a = mul(a, mx / m1); glide = a; } }
+    let glide = null; const wing = s.pay && s.pay.wings && b.atm && s.si >= s.stages.length - 1 && !s.hasFair && s.met > 900 && alt0 < 24000 && !P0.T; if (wing) { const va = airspeed(s), sp = len(va), up = unit(s.r), w = dot(va, up), g = Math.asin(clamp(w / Math.max(1, sp), -1, 1)), S = s.pay.wings, q = .5 * rho(b, alt0) * sp * sp, sink = alt0 < 700 ? Math.max(.8, alt0 * .11) : sp * .33, gc = -Math.asin(clamp(sink / Math.max(30, sp), 0, .8)), aw = Math.min(q * S * 1.15 / m0, Math.max(0, (gc - g) * sp * .9 + b.g * Math.cos(g))), cl = aw * m0 / Math.max(1, q * S), e = unit(va), L = unit(add(up, e, -dot(up, e))); glide = add(mul(L, aw), e, -q * S * (.02 + .16 * cl * cl) / m0); s.nose = unit(add(e, L, .12)); s.glide = 1; } else if (s.kind === 'booster' && s.fins && s.tgt && s.q > 300 && alt0 > 260 && (s.bs === 'fall' || s.bs === 'burn')) { // решітчасті стерна
+      if (!s.fp || !s.fp.u || s.t - s.fpt > 1) { s.fp = foresee(s); s.fpt = s.t; const G = siteFrame(b, s.tgt, s.t), P = siteFrame(b, s.fp.u, s.t), T = Math.max(4, s.fp.T); s.steerA = mul(add(G.r, P.r, -1), 3.2 / (T * T)); const m1 = len(s.steerA); if (m1 > 9) s.steerA = mul(s.steerA, 9 / m1); }
+      const m1 = len(s.steerA), mx = s.q * L * dia * .42 / m0; glide = m1 > mx ? mul(s.steerA, mx / m1) : s.steerA; }
     const r = s.r, v = s.v, h = dt / 2, a1 = acc(r, v, 0), v2 = add(v, a1, h), a2 = acc(add(r, v, h), v2, h), v3 = add(v, a2, h), a3 = acc(add(r, v2, h), v3, h), v4 = add(v, a3, dt), a4 = acc(add(r, v3, dt), v4, dt);
     s.r = add(r, add(add(v, v4), add(v2, v3), 2), dt / 6); s.v = add(v, add(add(a1, a4), add(a2, a3), 2), dt / 6);
     s.gload = Math.abs(P0.T / m0 + (dot(airspeed(s), u) < 0 ? drag0 : -drag0)) / G0; s.t += dt; s.met += dt;
@@ -437,6 +464,7 @@ const Sim = (() => {
     if (s.hasFair && (E ? alt > 110e3 : true)) { s.hasFair = false; say(s, 'Обтічник скинуто', 'fair'); }
     if (s.q > s.maxQ) s.maxQ = s.q; else if (s.kind === 'ship' && !s.aborted && E && s.maxQ > 8000 && s.q < s.maxQ * .93 && s.met < 300 && once(s, 'mq')) say(s, 'Max Q пройдено: ' + Math.round(s.maxQ / 1000) + ' кПа');
     if (E && s.kind === 'ship' && alt > 100e3 && once(s, 'space')) say(s, 'Лінія Кармана, 100 км: ви в космосі');
+    if (E && s.kind === 'ship' && !s.nav && s.met < 1500 && alt < 14e4) { const y = layer(alt); if (y[2] && once(s, 'ly' + y[1])) say(s, y[2]); }
     const shield = x ? x.shield : s.pay && s.pay.shield;
     if (s.kind === 'ship' && shield && s.tps && s.heat > 1e4 && b.atm) s.hl = (s.hl || 0) + s.heat * (s.t - (s.hT || s.t)) / 1e6; s.hT = s.t; if (s.kind === 'ship' && shield && s.tps && s.hl > s.tps.load && s.heat > 2e5) return finish(s, 'Теплозахист вигорів наскрізь: ' + b.name);
     if (s.heat > (shield ? s.kind === 'ship' && s.tps ? s.tps.lim : 3e7 : 1.1e6)) return finish(s, s.kind === 'booster' ? 'Ступінь згорів в атмосфері' : shield ? 'Теплозахист не витримав: ' + b.name : 'Ракета згоріла в атмосфері');
@@ -471,7 +499,7 @@ const Sim = (() => {
       const left = end - s.t, alt = len(s.r) - b.R, low = b.atm ? alt < b.atm.top : alt < 0;
       let N = {}; if (s.nav) { N = navTick(s, Math.min(left, low || s.nav.st === 'brake' || s.nav.st === 'term' ? .05 : .2)); if (s.phase !== 'fly') continue; }
       const fire = burning(s);
-      if (fire || low || N.burn || s.auto) { const fine = low && (!b.atm || alt < b.atm.top * .75) || s.auto || alt < 20000 || (s.nav && (s.nav.st === 'brake' || s.nav.st === 'term')); rk(s, Math.min(left, fine ? .05 : .2)); continue; }
+      if (fire || low || N.burn || s.auto) { const fine = low && (!b.atm || alt < b.atm.top * .75) || s.auto || alt < 20000 || (s.nav && (s.nav.st === 'brake' || s.nav.st === 'term')); rk(s, Math.min(left, s.ghost ? alt > 3000 ? .25 : .1 : fine ? .05 : .2)); continue; }
       if (it > budget) break;
       // Політ без тяги: точний крок за Кеплером, обмежений найближчою подією
       const o = orbit(s), v = len(s.v), r = alt + b.R; let h = left; if (N.until) h = Math.min(h, Math.max(1e-3, N.until - s.t));
@@ -499,11 +527,25 @@ const Sim = (() => {
   const thirst = s => s.stages.slice(s.si).reduce((a, x) => a + (x.cap - x.prop) / 1000, 0);
   function refuel(s) { for (let i = s.si; i < s.stages.length; i++) s.stages[i].prop = s.stages[i].cap; s.seen.dry = false; say(s, 'Танкери заповнили баки', 'good'); }
   // Скільки чекати до наступної події, с
+  // Де стоїть глядач: 3 км від стартового столу, на кораблі біля платформи або неподалік від місця посадки
+  function watcher(s) {
+    const b = B[s.body]; if (b.gas || b.id === 'sun' || !s.phase || s.phase === 'end' || s.phase === 'docked') return null; const at = (u, e, n) => { const E = unit(cross([0, 1, 0], u)), N = cross(u, E); return unit(add(add(u, E, e / b.R), N, n / b.R)); }, alt = len(s.r) - b.R, sub = spaceToFixed(b, unit(s.r), s.t), far = p => Math.acos(clamp(dot(p, sub), -1, 1)) * b.R;
+    if (b.id === 'earth' && s.padSite && (s.kind === 'ship' ? s.met < 900 : s.how !== 'sea') && far(s.padSite) < 2e5) return at(s.padSite, -2500, -1650);
+    if (s.kind === 'booster' && s.tgt) return at(s.tgt, -1300, -900);
+    if (s.phase === 'landed') return at(s.site || sub, -500, -350);
+    if (s.liftAt && s.site && far(s.site) < 6e4 && s.met - s.liftAt < 900) return at(s.site, -500, -350);
+    const va = airspeed(s), up = unit(s.r), vr = dot(va, up); return alt < 9000 && vr < 0 && len(add(va, up, -vr)) < 140 ? at(sub, -900, -700) : null;
+  }
+  // Чи видно апарат неозброєним оком: кутовий розмір корпусу або яскраве полум'я, і чи він над обрієм
+  function inSight(s, u) {
+    const b = B[s.body], O = siteFrame(b, u, s.t), e = add(s.r, O.r, -1), d = len(e), L = s.stages.slice(s.si).reduce((q, y) => q + y.len, 5), w = Math.max(1.5, cur(s) ? cur(s).dia : 3), size = Math.sqrt(L * w); if (d > 500 && dot(e, O.up) / d < (d > 3e4 ? .02 : -.03)) return 0;
+    const lim = Math.max(size / 5e-4, burning(s) ? clamp(size * 9000, 4e4, 16e4) : 0, s.chute ? 2.5e4 : 0); return d < lim ? d : 0;
+  }
   function nextEvent(s) {
     if (s.phase !== 'fly') return 0; const o = orbit(s), b = B[s.body], nv = s.nav;
     if (nv) { if (nv.do === 'go') { if (nv.st === 'wait') return nv.tb - burnTime(s, nv.dv) / 2 - s.t; if (nv.st === 'coast') return Math.max(1, (nv.tc && nv.n < 3 && nv.tc > s.t ? nv.tc : nv.t1 || s.t + (nv.tof || 1e5)) - s.t); } if (nv.do === 'rv') return nv.st === 'wait' ? nv.tb - burnTime(s, nv.dv) / 2 - s.t : nv.st === 'coast' ? Math.max(1, (nv.n < 4 ? nv.tc : nv.t1 - 60) - s.t) : 0; if (nv.do === 'capture' && nv.st === 'wait') return o.toPe; if (nv.do === 'man' && nv.st === 'wait') return nv.tb - burnTime(s, Math.abs(nv.dv)) / 2 - s.t; if (nv.tq > s.t) return nv.tq - s.t; if (nv.st === 'fall' || nv.st === 'entry') return Math.max(1, o.toPe * .9); return 0; }
     if (b.id === 'sun' && !o.closed) return 5e8; return o.closed ? Math.min(o.toAp, o.toPe) : Math.max(0, o.toPe);
   }
-  return Object.assign({}, Space, { ring, tgAt, launchTo, planRv, undock, splitLM, landHint, dockPose, advice, hooks, siteOff, latlon, stopHeight, lateral, deploy, thirst, refuel, SITE, rho, press, airVel, siteFrame, spinAngle, fixedToSpace, spaceToFixed, morning, create, cur, mass, power, burning, full, deltaV, frame, dir, airspeed, progradeVec, progradeAngle, orbit, orbAt, prec, plan, route, startNav, stopNav, tooLong, burnTime, speedAt, capCost, launch, separate, takeSpawned, advance, nextEvent, say, once, finish });
+  return Object.assign({}, Space, { ring, tgAt, launchTo, planRv, undock, splitLM, landHint, dockPose, advice, hooks, siteOff, latlon, stopHeight, lateral, deploy, thirst, refuel, SITE, rho, press, airVel, siteFrame, spinAngle, fixedToSpace, spaceToFixed, morning, create, cur, mass, power, burning, full, deltaV, frame, dir, airspeed, progradeVec, progradeAngle, orbit, orbAt, prec, plan, route, startNav, stopNav, tooLong, burnTime, speedAt, capCost, launch, separate, takeSpawned, advance, nextEvent, watcher, inSight, temp, layer, LAYERS, sound, say, once, finish });
 })();
 if (typeof module !== 'undefined') module.exports = Sim;
