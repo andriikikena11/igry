@@ -7,7 +7,7 @@ const Jet = (() => {
   const dust = id => GR[id] = GR[id] || { f: [0, 0, 0], s: DUST[id] || [.5, .48, .46], o: .6, h: 0 };
   const mix = (a, b, k) => a + (b - a) * k;
   // Вітер: на ракету вагою в сотні тонн майже не діє, а дим зносить. На різній висоті він дме в різні боки, тому старий слід вигинається
-  const wnd = (E, S, h) => { const v = 2 + 14 * clamp(h / 1e4, 0, 1), a = .64 + .55 * Math.sin(h / 1700) + .4 * Math.sin(h / 610 + 1); return add(mul(E, Math.cos(a) * v), S, Math.sin(a) * v); };
+  let WS = null; const wnd = (E, S, h) => { if (WS && WS.wnd && WS.body === 'earth') { const u = unit(WS.r), w = Sim.wind(WS, mul(u, Space.B.earth.R + Math.max(0, h))); if (w) return w; return [0, 0, 0]; } const v = 2 + 14 * clamp(h / 1e4, 0, 1), a = .64 + .55 * Math.sin(h / 1700) + .4 * Math.sin(h / 610 + 1); return add(mul(E, Math.cos(a) * v), S, Math.sin(a) * v); };
   // Поширення сліду за вимірами над мисом Канаверал: діаметр росте рівномірно, 4,3 м/с на 18 км, 6,8 на 24 км, 8,7 на 30 км
   const grow = h => h < 18e3 ? 2.4 + 1.9 * h / 18e3 : h < 24e3 ? 4.3 + 2.5 * (h - 18e3) / 6e3 : Math.min(12, 6.8 + 1.9 * (h - 24e3) / 6e3);
   // Стрічка сліду: точки закріплені в повітрі, що обертається разом із Землею; ширина й густина рахуються з віку
@@ -34,7 +34,7 @@ const Jet = (() => {
   // s — апарат, F — площина ґрунту, h — висота зрізу сопла, L — довжина факела
   function frame(s, c, o) {
     if (!near) return; const dt = o.dt, b = Space.B[s.body]; let F = o.F; if (!F && b.id === 'earth') { const u = unit(s.r), e = unit(cross([0, 1, 0], u)); F = { up: u, r: mul(u, b.R), east: e, south: cross(e, u) }; } T0 = (T0 + Math.min(.1, o.rdt)) % 1000; sheet.visible = false; tm.visible = false; on = 0; if (!F || b.gas) return trail(s, c, b, o); const x = Sim.cur(s), fire = s.phase === 'fly' && Sim.burning(s) && x;
-    const _ = Blast.at(s), rel = add(s.r, F.r, -1), h = Math.max(0, dot(rel, F.up) - (o.lift || 0) * 0), dn = mul(s.nose, -1), cs = -dot(dn, F.up); let P = null;
+    const _ = Blast.at(s, WS = s), rel = add(s.r, F.r, -1), h = Math.max(0, dot(rel, F.up) - (o.lift || 0) * 0), dn = mul(s.nose, -1), cs = -dot(dn, F.up); let P = null;
     if (fire && cs > .25) { const D = h / cs, T = Sim.power(s, Sim.press(b, h)).T, kk = clamp(Math.sqrt(T / 8e6), .12, 3), pr = Sim.press(b, h), reach = b.atm ? 38 + 88 * kk : 34 + 40 * kk; if (D < reach) P = { D, T, kk, pr, k: Math.pow(1 - D / reach, .7), I: add(add(s.r, dn, D), F.up, .4) }; }
     const E = unit(F.east), S = unit(F.south), air = Sim.airVel(b, s.r), tk = x && (x.vis || []).find(v => v.k === 'tank'), sol0 = x && (x.b && x.b.solid || (x.vis || []).some(v => v.k === 'solid'));
     if (P) {

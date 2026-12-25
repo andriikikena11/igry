@@ -72,7 +72,11 @@ const Sim = (() => {
 
   function frame(s) { const up = unit(s.r), h = unit(cross(s.n, up)); return { up, h }; }
   const dir = s => s.nose;
-  function airspeed(s) { return add(s.v, airVel(B[s.body], s.r), -1); }
+  // Погода дня: приземний вітер і струменева течія на 11 км. Однакова для тієї самої дати й місця
+  function weather(t, lat = 28) { const d = Math.floor(t / 86400), h = k => { const q = Math.sin(d * 12.9898 + Math.round(lat) * 4.1 + k * 78.233) * 43758.5453; return q - Math.floor(q); }; return { v: Math.round(6.6 * Math.sqrt(-Math.log(1 - h(1) * .9999)) * 10) / 10, a: h(2) * 6.283, j: Math.round(12 + 30 * h(3) + 28 * h(4) * Math.min(1, Math.abs(lat) / 35)) }; }
+  const WMAX = 13.4, JMAX = 56, wprof = (w, h) => h < 0 ? w.v : h < 11e3 ? w.v + (w.j - w.v) * Math.pow(h / 11e3, 1.2) : h < 20e3 ? w.j + (6 - w.j) * (h - 11e3) / 9e3 : h < 35e3 ? 6 * (1 - (h - 20e3) / 15e3) : 0;
+  function wind(s, r) { const w = s.wnd; if (!w || s.body !== 'earth') return null; const v = wprof(w, len(r) - B.earth.R); if (v < .05) return null; const u = unit(r), e = unit(cross([0, 1, 0], u)); return add(mul(e, Math.cos(w.a) * v), cross(e, u), Math.sin(w.a) * v); }
+  function airspeed(s) { return add(s.v, airVel(B[s.body], s.r), -1); } // відносно ґрунту; вітер додається в розрахунку опору
   function progradeVec(s) { const b = B[s.body], alt = len(s.r) - b.R; const v = alt < (b.atm ? b.atm.top * .45 : 5000) ? airspeed(s) : s.v; return len(v) < 5 ? unit(s.r) : unit(v); }
   function angleOf(s, v) { const f = frame(s); return Math.atan2(dot(v, f.up), dot(v, f.h)) / DEG; }
   const progradeAngle = s => angleOf(s, progradeVec(s));
@@ -97,7 +101,7 @@ const Sim = (() => {
   function drop(s, x, n, m, kind) {
     const alt = len(s.r) - B[s.body].R, back = x.back && x.prop > 0 && s.body === 'earth' && alt < 200e3 && len(airspeed(s)) < 4500 && s.kind === 'ship';
     say(s, m, kind, { n, back, st: { dia: x.dia, len: x.len, vis: x.vis, eng: x.eng, n: x.en || x.n, solid: x.solid, land: x.land, shield: x.shield } });
-    if (back && (x.back || x.back === undefined)) { const q = { kind: 'booster', fins: x.fins, padSite: s.padSite, towerX: 0, name: n > 1 ? 'Бічні блоки' : 'Перший ступінь', body: 'earth', t: s.t, met: s.met, phase: 'fly', r: s.r.slice(), v: add(s.v, s.nose, -4), n: s.n, nose: s.nose.slice(), stages: [Object.assign({}, x, { land: true, reserve: 0 })], si: 0, pay: null, fair: null, hasFair: false, copies: n, value: x.cost * n, sepAt: s.t + 3, throttle: 0, angle: s.angle, cmd: s.cmd, mode: 'manual', auto: true, nav: null, gload: 0, q: 0, maxQ: 0, heat: 0, soot: s.soot0 || 0, blk: s.blk && s.blk[n > 1 ? 'side' : 'core'], events: [], seen: {}, bs: 'coast', target: 0, ret: s.ret, sideN: kind === 'bsep' ? n : 0 }; assign(q, { ret: s.ret, fins: x.fins, padSite: s.padSite }); spawned.push(q); }
+    if (back && (x.back || x.back === undefined)) { const q = { kind: 'booster', fins: x.fins, padSite: s.padSite, towerX: 0, name: n > 1 ? 'Бічні блоки' : 'Перший ступінь', body: 'earth', t: s.t, met: s.met, phase: 'fly', r: s.r.slice(), v: add(s.v, s.nose, -4), n: s.n, nose: s.nose.slice(), stages: [Object.assign({}, x, { land: true, reserve: 0 })], si: 0, pay: null, fair: null, hasFair: false, copies: n, value: x.cost * n, sepAt: s.t + 3, throttle: 0, angle: s.angle, cmd: s.cmd, mode: 'manual', auto: true, nav: null, gload: 0, q: 0, maxQ: 0, heat: 0, wnd: s.wnd, soot: s.soot0 || 0, blk: s.blk && s.blk[n > 1 ? 'side' : 'core'], events: [], seen: {}, bs: 'coast', target: 0, ret: s.ret, sideN: kind === 'bsep' ? n : 0 }; assign(q, { ret: s.ret, fins: x.fins, padSite: s.padSite }); spawned.push(q); }
   }
   const takeSpawned = () => spawned.splice(0);
   // Зміщення точки посадки від старту: вежа біля столу, майданчик за 900 м
@@ -561,7 +565,7 @@ const Sim = (() => {
       const rm = len(r), alt = rm - b.R, m = m0 - flow * tt; let a = mul(r, -b.mu / (rm * rm * rm));
       if (k) a = add(a, u, power(s, press(b, alt)).T / m);
       if (glide) a = add(a, glide); const d = rho(b, alt); if (d > 0) {
-        const va = add(v, airVel(b, r), -1), sp = wing ? 0 : len(va), c = sp > 1 ? dot(va, u) / sp : 1, s2 = Math.max(0, 1 - c * c);
+        const wv = s.wnd && wind(s, r), va0 = add(v, airVel(b, r), -1), va = wv ? add(va0, wv, -1) : va0, sp = wing ? 0 : len(va), c = sp > 1 ? dot(va, u) / sp : 1, s2 = Math.max(0, 1 - c * c);
         const D = .5 * d * sp * ((c < -.5 ? 1.25 : cd(sp / snd)) * A * (x && x.b ? 1.8 : 1) * Math.abs(c) + 1.1 * s2 * dia * L + (s.chute ? Math.min(s.pay.chute, 4 * G0 * m / Math.max(1, .5 * d * sp * sp)) : 0)); a = add(a, va, -D / m);
         if (!tt) { drag0 = D * sp / m; s.q = .5 * d * sp * sp; s.bend = s.q * Math.sqrt(s2); s.heat = (KQ[b.id] || 1.74e-4) * Math.sqrt(d) * sp ** 3; }
       } else if (!tt) s.q = s.heat = s.bend = 0;
@@ -680,6 +684,6 @@ const Sim = (() => {
     if (nv) { if (nv.do === 'go') { if (nv.st === 'wait') return nv.tb - burnTime(s, nv.dv) / 2 - s.t; if (nv.st === 'coast') return Math.max(1, (nv.tc && nv.n < 3 && nv.tc > s.t ? nv.tc : nv.t1 || s.t + (nv.tof || 1e5)) - s.t); } if (nv.do === 'rv') return nv.st === 'wait' ? nv.tb - burnTime(s, nv.dv) / 2 - s.t : nv.st === 'coast' ? Math.max(1, (nv.n < 4 ? nv.tc : nv.t1 - 60) - s.t) : 0; if (nv.do === 'capture' && nv.st === 'wait') return o.toPe; if (nv.do === 'man' && nv.st === 'wait') return nv.tb - burnTime(s, Math.abs(nv.dv)) / 2 - s.t; if (nv.tq > s.t) return nv.tq - s.t; if (nv.st === 'fall' || nv.st === 'entry') return Math.max(1, o.toPe * .9); return 0; }
     if (b.id === 'sun' && !o.closed) return 5e8; return o.closed ? Math.min(o.toAp, o.toPe) : Math.max(0, o.toPe);
   }
-  return Object.assign({}, Space, { ring, tgAt, launchTo, planRv, undock, splitLM, landHint, dockPose, advice, hooks, siteOff, latlon, stopHeight, lateral, deploy, thirst, refuel, SITE, rho, press, airVel, siteFrame, spinAngle, fixedToSpace, spaceToFixed, morning, create, cur, mass, power, burning, full, deltaV, frame, dir, airspeed, progradeVec, progradeAngle, orbit, orbAt, prec, plan, route, startNav, stopNav, tooLong, burnTime, speedAt, capCost, launch, separate, takeSpawned, advance, hole, gas, canTurn, firm, wheels, skipBk, blast, press, airVel, nextEvent, wall, shatter, canFuel, tanks, TANKER, derelict, lifetime, deorbitPlan, impact, deorbit, watcher, inSight, temp, layer, LAYERS, sound, say, once, finish });
+  return Object.assign({}, Space, { weather, wind, WMAX, JMAX, ring, tgAt, launchTo, planRv, undock, splitLM, landHint, dockPose, advice, hooks, siteOff, latlon, stopHeight, lateral, deploy, thirst, refuel, SITE, rho, press, airVel, siteFrame, spinAngle, fixedToSpace, spaceToFixed, morning, create, cur, mass, power, burning, full, deltaV, frame, dir, airspeed, progradeVec, progradeAngle, orbit, orbAt, prec, plan, route, startNav, stopNav, tooLong, burnTime, speedAt, capCost, launch, separate, takeSpawned, advance, hole, gas, canTurn, firm, wheels, skipBk, blast, press, airVel, nextEvent, wall, shatter, canFuel, tanks, TANKER, derelict, lifetime, deorbitPlan, impact, deorbit, watcher, inSight, temp, layer, LAYERS, sound, say, once, finish });
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

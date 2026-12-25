@@ -17,7 +17,7 @@ const Crew = (() => {
   // Найкращий на ролі працює повністю, другий додає трохи
   const best = (W, r) => { const L = (W.team || []).filter(e => e.role === r).sort((a, b) => b.x - a.x); return L[0] || null; }, force = (W, r) => { const L = (W.team || []).filter(e => e.role === r).map(sk).sort((a, b) => b - a); return Math.min(1, (L[0] || 0) + (L[1] || 0) * .15); }, has = (W, t) => (W.team || []).some(e => e.tr === t);
   // Множник відмов: без команди 1,5, з найкращою близько 0,3
-  const factor = W => { const q = Object.keys(ROLE).reduce((a, r) => a + ROLE[r].w * force(W, r), 0); return 1.5 * .2 ** q * (has(W, 'careful') ? .9 : 1); };
+  const factor = W => (typeof Biz !== 'undefined' ? Biz.fq(W) : 1) * factor0(W), factor0 = W => { const q = Object.keys(ROLE).reduce((a, r) => a + ROLE[r].w * force(W, r), 0); return 1.5 * .2 ** q * (has(W, 'careful') ? .9 : 1); };
   const rel = (W, d, tested) => { const r = Parts.risk(d, W.exp, tested, factor(W)).ok; return 1 - (1 - r) * (1 - .6 * force(W, 'dir')); };
   const cheaper = W => 1 - .1 * force(W, 'con') - (has(W, 'saver') ? .03 : 0);
   function flown(W, bad) { for (const e of W.team || []) { e.fl++; bad ? e.bad++ : e.ok++; e.x += .5 * (e.tr === 'pupil' ? 2 : 1) * (bad ? e.tr === 'veteran' ? 3 : 1.7 : 1); } }
