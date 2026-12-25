@@ -8,16 +8,29 @@ const Sim = (() => {
   const PRS = [[0,1],[2,.7846],[5,.5334],[8,.3518],[11,.2240],[15,.1195],[20,.05457],[25,.02516],[32,8.77e-3],[40,2.834e-3],[47,1.095e-3],[52,5.83e-4],[61,1.76e-4],[71,4.2e-5],[80,1.04e-5],[86,3.69e-6],[100,3.16e-7],[120,2.5e-8]];
   const TMP = [[0,15],[11,-56.5],[20,-56.5],[32,-44.7],[47.4,-2.5],[51.4,-2.5],[71.8,-58.5],[86,-86.3],[91,-86.3],[100,-78],[110,-33],[120,87],[140,287],[200,581],[400,723]];
   const tab = (T, k, lin) => { let i = T.length - 1; while (i && T[i][0] > k) i--; if (i === T.length - 1) { if (lin) return T[i][1]; i--; } const p = T[i], q = T[i + 1], w = (k - p[0]) / (q[0] - p[0]); return lin ? p[1] + (q[1] - p[1]) * w : p[1] * Math.pow(q[1] / p[1], w); };
-  const temp = alt => tab(TMP, Math.max(0, alt) / 1000, 1), sound = (b, alt) => b.id === 'earth' ? 20.05 * Math.sqrt(273.15 + temp(Math.min(alt, 9e4))) : 300;
+  const temp = (alt, b) => { const k = Math.max(0, alt) / 1000; return !b || b.id === 'earth' ? tab(TMP, k, 1) : ATM[b.id] ? tab(ATM[b.id].t, k, 1) : null; }, sound = (b, alt) => b.id === 'earth' ? 20.05 * Math.sqrt(273.15 + temp(Math.min(alt, 9e4))) : ATM[b.id] ? Math.sqrt(ATM[b.id].c * (temp(alt, b) + 273.15)) : 900;
+  // Венера (модель VIRA) і Марс (стандартна модель COSPAR за даними «Вікінгів»): км → густина, тиск в атмосферах, °C
+  const ATM = {
+    venus: { rho: [[0,64.8],[5,49.9],[10,37.7],[15,28],[20,20.4],[25,14.6],[30,10.2],[35,6.83],[40,4.4],[45,2.7],[50,1.594],[55,.921],[60,.469],[65,.206],[70,.0839],[75,.0298],[80,.0119],[85,3.89e-3],[90,1.15e-3],[95,3.3e-4],[100,8.9e-5],[110,7e-6],[120,6e-7],[130,6e-8],[140,7e-9],[150,1.1e-9],[200,1e-12]], p: [[0,92.1],[5,66.65],[10,47.39],[15,33.04],[20,22.52],[25,14.93],[30,9.851],[35,5.917],[40,3.501],[45,1.979],[50,1.066],[55,.5314],[60,.2357],[65,.09765],[70,.0369],[80,4.76e-3],[90,3.736e-4],[100,2.66e-5],[140,1.6e-9]], t: [[0,462],[10,385],[20,306],[30,222],[40,143],[50,75],[55,27],[60,-10],[65,-30],[70,-43],[80,-76],[90,-104],[100,-112],[150,-130]], c: 243.7 },
+    mars: { rho: [[0,.0155],[5,.0101],[10,6.47e-3],[15,4.17e-3],[20,2.63e-3],[25,1.63e-3],[30,9.8e-4],[40,3.4e-4],[50,1.08e-4],[60,3.18e-5],[70,8.73e-6],[80,2.29e-6],[90,5.78e-7],[100,1.47e-7],[125,4.5e-9]], p: [[0,6.28e-3],[10,2.57e-3],[20,9.6e-4],[30,3.3e-4],[40,1.05e-4],[50,3.1e-5],[60,8.6e-6],[80,5.9e-7],[100,3.9e-8]], t: [[0,-59],[10,-68],[20,-85],[30,-98],[40,-110],[50,-122],[60,-129],[80,-134],[100,-137],[125,-120]], c: 243.7 },
+    titan: { t: [[0,-179.5],[44,-202.7],[60,-185],[100,-130],[150,-102],[250,-87],[350,-95],[450,-115]], c: 415.8 }
+  };
+  { // Титан: густину рахуємо з температури рівнянням гідростатики, починаючи з виміряного тиску біля поверхні 1,467 бар
+    const T = ATM.titan, b = B.titan, R = 299; T.rho = []; T.p = []; let p = 146700; const at = k => { let i = T.t.length - 1; while (i && T.t[i][0] > k) i--; if (i === T.t.length - 1) return T.t[i][1]; const a = T.t[i], c = T.t[i + 1]; return a[1] + (c[1] - a[1]) * (k - a[0]) / (c[0] - a[0]); };
+    for (let k = 0; k <= 450; k++) { const t = at(k) + 273.15, r = p / (R * t); if (k % 10 === 0) { T.rho.push([k, r]); T.p.push([k, p / 101325]); } p *= Math.exp(-1000 * b.mu / (b.R + k * 1000) ** 2 / (R * t)); }
+  }
+  // Розріджене повітря над Землею: гальмує все, що лишили на низькій орбіті
+  const HI = [[140,3.831e-9],[150,2.07e-9],[160,1.233e-9],[180,5.194e-10],[200,2.541e-10],[250,6.073e-11],[300,1.916e-11],[350,7.014e-12],[400,2.803e-12],[450,1.184e-12],[500,5.215e-13],[600,1.137e-13],[700,3.07e-14],[800,1.136e-14],[1000,3.561e-15]];
   // Шари земної атмосфери за NASA
   const LAYERS = [[0, 'Тропосфера'], [12e3, 'Стратосфера', 'Стратосфера, 12 км: тут озоновий шар'], [50e3, 'Мезосфера', 'Мезосфера, 50 км: тут згоряє більшість метеорів'], [80e3, 'Термосфера', 'Термосфера, 80 км: тут світяться полярні сяйва'], [700e3, 'Екзосфера']];
   const layer = alt => { let i = LAYERS.length - 1; while (i && LAYERS[i][0] > alt) i--; return LAYERS[i]; };
   function rho(b, alt) {
     if (!b.atm || alt > b.atm.top) return 0; const h = Math.max(0, alt);
+    if (ATM[b.id]) return tab(ATM[b.id].rho, h / 1000);
     if (b.id !== 'earth') return b.atm.rho0 * Math.exp(-h / b.atm.H);
     return tab(AIR, h / 1000);
   }
-  const press = (b, alt) => b.id === 'earth' ? alt > 12e4 ? 0 : tab(PRS, Math.max(0, alt) / 1000) : b.atm ? b.atm.p0 * Math.exp(-Math.max(0, alt) / b.atm.H) : 0;
+  const press = (b, alt) => b.id === 'earth' ? alt > 12e4 ? 0 : tab(PRS, Math.max(0, alt) / 1000) : ATM[b.id] ? tab(ATM[b.id].p, Math.max(0, alt) / 1000) : b.atm ? b.atm.p0 * Math.exp(-Math.max(0, alt) / b.atm.H) : 0;
   function cd(m) { return m < .7 ? .3 : m < 1.15 ? .3 + (m - .7) / .45 * .28 : .24 + .34 * Math.exp(-(m - 1.15) / 1.4); }
 
   // Обертання поверхні: кут, базис та швидкість повітря
@@ -352,7 +365,7 @@ const Sim = (() => {
       }
       if (nv.st === 'entry') {
         const sp = len(airspeed(s)), d = rho(b, alt); if (alt < b.atm.top) s.nose = unit(mul(airspeed(s), -1)); s.throttle = 0;
-        if (alt > b.atm.top) return {}; if (alt < b.atm.top * .6 && (sp < 420 || alt < 2500 || accel(s) > b.g * 1.3 && cur(s).land && !cur(s).pay && sp < 5000) || alt < 1500) nv.st = 'term'; return { burn: true };
+        if (alt > b.atm.top) return {}; if (alt < b.atm.top * .6 && (sp < 420 || alt < 2500 || accel(s) > b.g * 1.3 && deltaV(s) > 450 && alt < 15000 && b.id === 'mars' || accel(s) > b.g * 1.3 && cur(s).land && !cur(s).pay && sp < 5000) || alt < 1500) nv.st = 'term'; return { burn: true };
       }
       if (nv.st === 'term' && s.pay && s.pay.wings && b.atm) { s.throttle = 0; return { burn: true }; }
       if (nv.st === 'term') { const sp = len(airspeed(s)); if (s.chute && sp < 9 && alt > 60 && (full(s, 0) > b.g * 1.3 * mass(s) || 2 * mass(s) * b.g / (rho(b, 0) * 17) < 60)) { s.chute = false; s.cut = 1; say(s, 'Парашут відчеплено: атмосфера густа'); } if (b.atm && s.pay && s.pay.chute && !s.chute && !s.cut && sp < 480 && alt < 12 * b.atm.H * .5) { s.chute = true; say(s, 'Парашут розкрито', 'chute'); } landBurn(s, alt); return { burn: true }; }
@@ -420,6 +433,21 @@ const Sim = (() => {
     const h = rp * Math.sqrt(Math.max(0, 2 * (E + mu / rp))), vt = Math.min(v, h / r), vr = Math.sqrt(Math.max(0, v * v - vt * vt)); return add(mul(up, dot(s.v, up) >= 0 ? vr : -vr), cross(n, up), vt);
   }
 
+  // ---- Покинутий ступінь: гальмування розрідженим повітрям і сходження з орбіти ----
+  const derelict = s => s.kind === 'ship' && s.phase === 'fly' && s.body === 'earth' && !s.pay && !s.keep;
+  function sink(s, o) { const pe = o.pe / 1000; if (pe > 1000 || !o.closed) return 0; const x = cur(s), d = x ? x.dia : 2, L = x ? x.len : 4, H = 45e3, r = tab(HI, Math.max(140, pe)), k = o.e < .003 ? 1 : Math.min(1, Math.sqrt(H / (TAU * o.a * o.e))), v = Math.sqrt(B.earth.mu / o.a); return r * v * o.a * 2.2 * d * L * .7 / mass(s) * k; } // втрата великої півосі, м/с
+  // Скільки часу ступінь протримається сам
+  function lifetime(s) { const o = orbit(s); if (!o.closed) return Infinity; let ra = o.ra, rp = o.rp, t = 0; const R = B.earth.R; for (let i = 0; i < 4000; i++) { const a = (ra + rp) / 2, e = (ra - rp) / (ra + rp); if (rp - R < 141e3 && ra - R < 260e3 || rp - R < 125e3) return t; const da = sink(s, { closed: true, pe: rp - R, a, e }); if (!da) return Infinity; const st = Math.min(4e3, Math.max(500, (rp - R - 120e3) * .04)); t += st / da; if (e > .003) ra -= 2 * st * .97, rp -= st * .06; else ra -= st, rp -= st; if (t > 3e10) return t; } return t; }
+  // Коли гальмувати, щоб уламки впали якнайдалі від людей: шукаємо виток найближче до точки Немо в Тихому океані
+  function deorbitPlan(s) {
+    const o = orbit(s), mu = B.earth.mu, R = B.earth.R; if (!o.closed) return null; const NEMO = latlon(-48.9 * DEG, -123.4 * DEG), have = deltaV(s) * .97; let best = null;
+    for (let i = 0; i < 420; i++) { const dt = 90 + (o.e > .05 ? o.toAp + o.period * i : i * 150); if (dt > (o.e > .05 ? 4 * 86400 : 63000)) break; const q = orbAt(s, dt), r = len(q.r), v = len(q.v), need = v - Math.sqrt(2 * mu * (1 / r - 1 / (r + R + 20e3))), dv = Math.min(have, Math.max(5, need)); const V = mul(q.v, 1 - dv / v), p = orb(q.r, V, mu, R); let ok = p.pe < 80e3, u = null, miss = 9, water = 0; if (ok) { const T = p.toPe * (o.e > .05 ? .985 : .72), k = kepler(q.r, V, T, mu); u = spaceToFixed(B.earth, unit(k.r), s.t + dt + T); miss = Math.acos(clamp(dot(u, NEMO), -1, 1)); const la = Math.asin(u[1]) / DEG, lo = Math.atan2(-u[2], u[0]) / DEG; for (const [a, c] of [[0, 0], [4, 0], [-4, 0], [0, 6], [0, -6]]) water += hooks.water(la + a, lo + c) > .5 ? 1 : 0; } const sc = (ok ? 0 : 50) + miss + (5 - water) * 2; if (!best || sc < best.sc) best = { sc, dt, dv, ok, water, u, pe: p.pe }; }
+    return best && Object.assign(best, { tb: s.t + best.dt });
+  }
+  function deorbit(s) { const p = deorbitPlan(s); if (!p) return null; const q = orbAt(s, p.dt); startNav(s, { do: 'man', tb: p.tb, dv: -p.dv, r: q.r, v: mul(q.v, 1 - p.dv / len(q.v)) }); s.deorb = p.ok ? 1 : 2; return p; }
+  // Ступінь розвалюється в щільному повітрі. Для ракети без вантажу це правильний кінець
+  function burned(s) { const u = spaceToFixed(B.earth, unit(s.r), s.t), w = hooks.water(Math.asin(clamp(u[1], -1, 1)) / DEG, Math.atan2(-u[2], u[0]) / DEG) > .5; s.phase = 'end'; s.throttle = 0; s.auto = false; s.nav = null; say(s, w ? 'Ступінь згорів над океаном: сміття на орбіті не лишилося' : 'Ступінь згорів над суходолом. Уламки могли впасти на людей', w ? 'good' : 'warn', { burned: w ? 1 : 2 }); }
+
   // ---- Інтегрування ----
   const r_ = s => s.r;
   function rk(s, dt) {
@@ -442,7 +470,9 @@ const Sim = (() => {
       } else if (!tt) s.q = s.heat = s.bend = 0;
       return a;
     };
-    let glide = null; const wing = s.pay && s.pay.wings && b.atm && s.si >= s.stages.length - 1 && !s.hasFair && s.met > 900 && alt0 < 24000 && !P0.T; if (wing) { const va = airspeed(s), sp = len(va), up = unit(s.r), w = dot(va, up), g = Math.asin(clamp(w / Math.max(1, sp), -1, 1)), S = s.pay.wings, q = .5 * rho(b, alt0) * sp * sp, sink = alt0 < 700 ? Math.max(.8, alt0 * .11) : sp * .33, gc = -Math.asin(clamp(sink / Math.max(30, sp), 0, .8)), aw = Math.min(q * S * 1.15 / m0, Math.max(0, (gc - g) * sp * .9 + b.g * Math.cos(g))), cl = aw * m0 / Math.max(1, q * S), e = unit(va), L = unit(add(up, e, -dot(up, e))); glide = add(mul(L, aw), e, -q * S * (.02 + .16 * cl * cl) / m0); s.nose = unit(add(e, L, .12)); s.glide = 1; } else if (s.kind === 'booster' && s.fins && s.tgt && s.q > 300 && alt0 > 260 && (s.bs === 'fall' || s.bs === 'burn')) { // решітчасті стерна
+    let glide = null; if (b.id === 'mars' && s.kind === 'ship' && s.pay && s.pay.shield && !P0.T && !s.chute && s.q > 150) { // капсула летить під кутом і має підіймальну силу 0,24 від опору, як марсоходи NASA
+      const va = airspeed(s), sp = len(va), up = unit(s.r), w = dot(va, up); if (sp > 380 && w < -25) glide = mul(unit(add(up, va, -w / (sp * sp))), .24 * .5 * rho(b, alt0) * sp * sp * 1.25 * A / m0 * clamp((-w - 25) / 80, 0, 1)); }
+    const wing = s.pay && s.pay.wings && b.atm && s.si >= s.stages.length - 1 && !s.hasFair && s.met > 900 && alt0 < 24000 && !P0.T; if (glide) ; else if (wing) { const va = airspeed(s), sp = len(va), up = unit(s.r), w = dot(va, up), g = Math.asin(clamp(w / Math.max(1, sp), -1, 1)), S = s.pay.wings, q = .5 * rho(b, alt0) * sp * sp, sink = alt0 < 700 ? Math.max(.8, alt0 * .11) : sp * .33, gc = -Math.asin(clamp(sink / Math.max(30, sp), 0, .8)), aw = Math.min(q * S * 1.15 / m0, Math.max(0, (gc - g) * sp * .9 + b.g * Math.cos(g))), cl = aw * m0 / Math.max(1, q * S), e = unit(va), L = unit(add(up, e, -dot(up, e))); glide = add(mul(L, aw), e, -q * S * (.02 + .16 * cl * cl) / m0); s.nose = unit(add(e, L, .12)); s.glide = 1; } else if (s.kind === 'booster' && s.fins && s.tgt && s.q > 300 && alt0 > 260 && (s.bs === 'fall' || s.bs === 'burn')) { // решітчасті стерна
       if (!s.fp || !s.fp.u || s.t - s.fpt > 1) { s.fp = foresee(s); s.fpt = s.t; const G = siteFrame(b, s.tgt, s.t), P = siteFrame(b, s.fp.u, s.t), T = Math.max(4, s.fp.T); s.steerA = mul(add(G.r, P.r, -1), 3.2 / (T * T)); const m1 = len(s.steerA); if (m1 > 9) s.steerA = mul(s.steerA, 9 / m1); }
       const m1 = len(s.steerA), mx = s.q * L * dia * .42 / m0; glide = m1 > mx ? mul(s.steerA, mx / m1) : s.steerA; }
     const r = s.r, v = s.v, h = dt / 2, a1 = acc(r, v, 0), v2 = add(v, a1, h), a2 = acc(add(r, v, h), v2, h), v3 = add(v, a2, h), a3 = acc(add(r, v2, h), v3, h), v4 = add(v, a3, dt), a4 = acc(add(r, v3, dt), v4, dt);
@@ -467,8 +497,9 @@ const Sim = (() => {
     if (E && s.kind === 'ship' && !s.nav && s.met < 1500 && alt < 14e4) { const y = layer(alt); if (y[2] && once(s, 'ly' + y[1])) say(s, y[2]); }
     const shield = x ? x.shield : s.pay && s.pay.shield;
     if (s.kind === 'ship' && shield && s.tps && s.heat > 1e4 && b.atm) s.hl = (s.hl || 0) + s.heat * (s.t - (s.hT || s.t)) / 1e6; s.hT = s.t; if (s.kind === 'ship' && shield && s.tps && s.hl > s.tps.load && s.heat > 2e5) return finish(s, 'Теплозахист вигорів наскрізь: ' + b.name);
+    if (E && s.kind === 'ship' && !s.pay && s.met > 1500 && (s.heat > 6e5 || alt < 60e3)) return burned(s);
     if (s.heat > (shield ? s.kind === 'ship' && s.tps ? s.tps.lim : 3e7 : 1.1e6)) return finish(s, s.kind === 'booster' ? 'Ступінь згорів в атмосфері' : shield ? 'Теплозахист не витримав: ' + b.name : 'Ракета згоріла в атмосфері');
-    if (s.kind === 'ship' && E && !s.hasFair && s.pay && s.pay.id && !s.pay.crew && !s.pay.shield && s.q > 9000 && once(s, 'bare')) { s.pay.broken = 1; say(s, 'Потік зруйнував супутник: потрібен обтічник', 'warn'); }
+    if (s.kind === 'ship' && E && !s.hasFair && s.pay && s.pay.id && !s.pay.crew && !s.pay.shield && !(s.pay.caps || []).includes('nofair') && s.q > 9000 && once(s, 'bare')) { s.pay.broken = 1; say(s, 'Потік зруйнував супутник: потрібен обтічник', 'warn'); }
     if (s.strF && s.q > s.strF) return finish(s, 'Корпус не витримав навантаження');
     if (s.kind === 'ship' && !shield && s.bend > 16000 || s.kind === 'ship' && s.hasFair && s.bend > 16000) return finish(s, 'Ракету зламав потік: завеликий кут до курсу');
     if (b.gas && alt < b.atm.H) { say(s, 'Зонд передав дані з атмосфери: ' + b.name, 'good', { probe: b.id }); return finish(s, 'Тиск розчавив апарат. Поверхні тут немає'); }
@@ -503,10 +534,11 @@ const Sim = (() => {
       if (it > budget) break;
       // Політ без тяги: точний крок за Кеплером, обмежений найближчою подією
       const o = orbit(s), v = len(s.v), r = alt + b.R; let h = left; if (N.until) h = Math.min(h, Math.max(1e-3, N.until - s.t));
+      const dk = derelict(s) && !s.nav ? sink(s, o) : 0; if (dk) h = Math.min(h, Math.max(30, 1500 / dk));
       const top = b.atm ? b.atm.top : 0; if (o.pe < top) h = Math.min(h, Math.max(.2, (alt - top) / Math.sqrt(v * v + 2 * b.mu * Math.max(0, 1 / (b.R + top) - 1 / r)) * .98));
       if (o.ra > b.soi) h = Math.min(h, Math.max(1, (b.soi - r) / v * .98 + .5));
       for (const k of b.kids) { const K = B[k]; if (o.ra < K.a * .8 - K.soi && o.closed) continue; if (o.rp > K.a * 1.3 + K.soi) continue; const e = rel(k, s.t), d = len(add(s.r, e.r, -1)), rv = len(add(s.v, e.v, -1)); if (d > K.soi) h = Math.min(h, Math.max(K.soi / (rv * 60) + .5, (d - K.soi) / (v + len(e.v) + 1) * .7)); }
-      const q = kepler(s.r, s.v, h, b.mu); if (!isFinite(q.r[0])) { finish(s, 'Втрачено зв’язок'); break; } const w = prec(b, o) * h; s.r = q.r; s.v = q.v; if (w) { s.r = rot(s.r, b.pole, w); s.v = rot(s.v, b.pole, w); } s.n = unit(cross(s.r, s.v)); s.t += h; s.met += h; s.q = s.heat = 0; s.gload = 0;
+      const q = kepler(s.r, s.v, h, b.mu); if (dk) { const a2 = o.a - dk * h, r1 = len(q.r); if (2 / r1 > 1 / a2) q.v = mul(q.v, Math.sqrt(b.mu * (2 / r1 - 1 / a2)) / len(q.v)); } if (!isFinite(q.r[0])) { finish(s, 'Втрачено зв’язок'); break; } const w = prec(b, o) * h; s.r = q.r; s.v = q.v; if (w) { s.r = rot(s.r, b.pole, w); s.v = rot(s.v, b.pole, w); } s.n = unit(cross(s.r, s.v)); s.t += h; s.met += h; s.q = s.heat = 0; s.gload = 0;
       if (s.mode === 'pro' || s.mode === 'ret') s.nose = mul(unit(s.v), s.mode === 'pro' ? 1 : -1); else if (s.mode === 'manual') { const f = frame(s), c = s.cmd * DEG; s.nose = add(mul(f.h, Math.cos(c)), f.up, Math.sin(c)); } s.angle = angleOf(s, s.nose);
       if (alt < 0 && !b.atm) { touchdown(s, len(airspeed(s))); continue; }
       if (len(s.r) >= b.soi && dot(s.r, s.v) > 0) { toBody(s, b.p); continue; }
@@ -518,14 +550,16 @@ const Sim = (() => {
   }
   // Вивести вантаж на поточній орбіті: повертає запис супутника
   function deploy(s) {
-    if (s.phase !== 'fly' || !s.pay || !s.pay.id || s.pay.crew || s.pay.legs || s.pay.broken) return null; const o = orbit(s), b = B[s.body]; if (!o.closed || o.rp < b.R + (b.atm ? b.atm.top : 0) || o.ra > b.soi) return null;
+    if (s.phase !== 'fly' || !s.pay || !s.pay.id || s.pay.crew || s.pay.legs || s.pay.broken || s.pay.emptied) return null; const o = orbit(s), b = B[s.body]; if (!o.closed || o.rp < b.R + (b.atm ? b.atm.top : 0) || o.ra > b.soi) return null;
     const own = s.stages.some(x => x.pay), P = s.pay; if (own) { while (cur(s) && !cur(s).pay) separate(s); s.done = true; } s.hasFair = false;
     const q = { pay: P.id, name: P.n, look: P.look, count: P.count || 0, caps: P.caps, inc: P.inc || 0, mods: P.mods, items: P.items, body: s.body, r: s.r.slice(), v: s.v.slice(), t: s.t };
-    say(s, 'Виведено: ' + P.n + ', ' + km(o), 'good', { deploy: P.id, caps: P.caps, mass: P.total, count: P.count || 1, body: s.body, ap: o.ap, pe: o.pe, inc: o.inc }); if (!own) s.pay = null; return q;
+    say(s, 'Виведено: ' + P.n + ', ' + km(o), 'good', { deploy: P.id, caps: P.caps, mass: P.total, count: P.count || 1, body: s.body, ap: o.ap, pe: o.pe, inc: o.inc }); if (P.id === 'ssnose') { Object.assign(q, { pay: 'starlink', name: 'Супутники зі Starship', look: 'starlink', count: 20, items: null }); s.events[s.events.length - 1].m = 'Виведено: ' + q.name + ', ' + km(o); P.emptied = 1; P.left = 0; P.door = 0; P.cargo = 0; } // ніс лишається на кораблі
+    else if (!own) s.pay = null; else { const k = (P.items || []).filter(i => i.kind !== 'pay' || (Parts.CAT[i.id] || {}).eng); if (k.length && k.length < P.items.length) { q.items = P.items.slice(); P.items = k; } delete P.left; P.dep = 1; } return q;
   }
-  // Дозаправка танкерами на низькій орбіті Землі: скільки тонн бракує
-  const thirst = s => s.stages.slice(s.si).reduce((a, x) => a + (x.cap - x.prop) / 1000, 0);
-  function refuel(s) { for (let i = s.si; i < s.stages.length; i++) s.stages[i].prop = s.stages[i].cap; s.seen.dry = false; say(s, 'Танкери заповнили баки', 'good'); }
+  // Дозаправка на орбіті: лише метанові (і ядерні водневі) кораблі з портом. Гасові й гіпергольні ступені так не заправляють
+  const canFuel = x => !!x && !x.pay && Parts.refuelable(x), tanks = (s, all) => s.stages.slice(s.si).filter(x => all || canFuel(x));
+  const thirst = s => canFuel(cur(s)) ? tanks(s).reduce((a, x) => a + (x.cap - x.prop) / 1000, 0) : 0, TANKER = 150;
+  function refuel(s, all) { tanks(s, all).forEach(x => { x.prop = x.cap; }); s.seen.dry = false; say(s, 'Баки повні', 'good'); }
   // Скільки чекати до наступної події, с
   // Де стоїть глядач: 3 км від стартового столу, на кораблі біля платформи або неподалік від місця посадки
   function watcher(s) {
@@ -546,6 +580,6 @@ const Sim = (() => {
     if (nv) { if (nv.do === 'go') { if (nv.st === 'wait') return nv.tb - burnTime(s, nv.dv) / 2 - s.t; if (nv.st === 'coast') return Math.max(1, (nv.tc && nv.n < 3 && nv.tc > s.t ? nv.tc : nv.t1 || s.t + (nv.tof || 1e5)) - s.t); } if (nv.do === 'rv') return nv.st === 'wait' ? nv.tb - burnTime(s, nv.dv) / 2 - s.t : nv.st === 'coast' ? Math.max(1, (nv.n < 4 ? nv.tc : nv.t1 - 60) - s.t) : 0; if (nv.do === 'capture' && nv.st === 'wait') return o.toPe; if (nv.do === 'man' && nv.st === 'wait') return nv.tb - burnTime(s, Math.abs(nv.dv)) / 2 - s.t; if (nv.tq > s.t) return nv.tq - s.t; if (nv.st === 'fall' || nv.st === 'entry') return Math.max(1, o.toPe * .9); return 0; }
     if (b.id === 'sun' && !o.closed) return 5e8; return o.closed ? Math.min(o.toAp, o.toPe) : Math.max(0, o.toPe);
   }
-  return Object.assign({}, Space, { ring, tgAt, launchTo, planRv, undock, splitLM, landHint, dockPose, advice, hooks, siteOff, latlon, stopHeight, lateral, deploy, thirst, refuel, SITE, rho, press, airVel, siteFrame, spinAngle, fixedToSpace, spaceToFixed, morning, create, cur, mass, power, burning, full, deltaV, frame, dir, airspeed, progradeVec, progradeAngle, orbit, orbAt, prec, plan, route, startNav, stopNav, tooLong, burnTime, speedAt, capCost, launch, separate, takeSpawned, advance, nextEvent, watcher, inSight, temp, layer, LAYERS, sound, say, once, finish });
+  return Object.assign({}, Space, { ring, tgAt, launchTo, planRv, undock, splitLM, landHint, dockPose, advice, hooks, siteOff, latlon, stopHeight, lateral, deploy, thirst, refuel, SITE, rho, press, airVel, siteFrame, spinAngle, fixedToSpace, spaceToFixed, morning, create, cur, mass, power, burning, full, deltaV, frame, dir, airspeed, progradeVec, progradeAngle, orbit, orbAt, prec, plan, route, startNav, stopNav, tooLong, burnTime, speedAt, capCost, launch, separate, takeSpawned, advance, nextEvent, canFuel, tanks, TANKER, derelict, lifetime, deorbitPlan, deorbit, watcher, inSight, temp, layer, LAYERS, sound, say, once, finish });
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

@@ -113,13 +113,20 @@ const Parts = (() => {
     stages.forEach((s, i) => { if (s.pay) return; s.engs.forEach(e => { if (!i && ENG[e[0]] && ENG[e[0]].v) warn.push('На першому ступені вакуумний двигун: біля землі він майже не тягне.'); }); if (s.need > s.dia * 1.06 && !real) warn.push(`Ступінь ${i + 1}: двигуни не вміщаються під баком.`); });
     if (d.full) stages.forEach(x => x.full = 1); const rocket = stages.reduce((a, x) => a + x.cost + (x.b ? x.b.cost * x.b.n : 0), 0) + (fair ? fair.cost : 0); return { stages, pay: P, fair, cost: rocket + P.cost, rocketCost: rocket, warn: [...new Set(warn)], ret };
   }
+  // З чого складається вантаж: кожен супутник окремо, знизу вгору. left — скільки ще на борту
+  function units(p) {
+    const L = p.items && p.items.length ? p.items.slice().reverse() : [{ id: p.id, look: p.look, dia: p.dia || 2, len: 3, kind: 'pay' }], U = []; let bus = null;
+    for (const it of L) { const c = CAT[it.id] || {}, n = c.bay || c.count || 1, mm = (c.m || 0) + (it.mods || []).reduce((a, m) => a + (CAT[m].m || 0), 0) - (c.eng ? c.eng[0] * 1e3 : 0); if (it.kind && it.kind !== 'pay') { if (bus) { bus.its.push(it); bus.m += mm; } else U.push(bus = { its: [it], i: 0, n: 1, m: mm }); continue; } bus = null; for (let i = 0; i < n; i++) U.push({ its: [it], i, n, m: c.bay ? 300 : mm / n, bay: c.bay ? 1 : 0 }); }
+    return { L, U };
+  }
+  const refuelable = x => x.dia >= 5 && /^(ch4|nh)$/.test((ENG[x.eng] || {}).f);
   const clone = x => JSON.parse(JSON.stringify(x));
   function stats(d) {
     const c = make(d), S = c.stages; let m = c.pay.mass + (c.fair ? c.fair.mass : 0), H = c.fair ? c.fair.len : c.pay.len + (c.pay.elen || 0); const rows = [];
     for (let i = S.length - 1; i >= 0; i--) { const s = S[i], use = s.prop - (s.reserve || 0); let dv, tw; m += s.dry + s.prop;
       if (s.b) { const b = s.b, bu = (b.prop - (b.reserve || 0)) * b.n, m0 = m + b.n * (b.dry + b.prop), k = b.solid || s.full ? 1 : .55, fb = b.vac / (b.isp * G0) * b.n, fc = k * s.vac / (s.isp * G0), uc = Math.min(use * .9, fc * bu / fb), ve = (b.vac * b.n + k * s.vac) / (fb + fc) * .96, m2 = m - uc; dv = ve * Math.log(m0 / (m0 - bu - uc)) + s.isp * G0 * Math.log(m2 / (m2 - use + uc)); tw = (b.sl * b.n + k * s.sl) / m0 / G0; m = m0; }
       else { dv = s.isp * (i ? 1 : .955) * G0 * Math.log(m / (m - use)); tw = (i ? s.vac : s.sl) / m / G0; } rows.unshift({ dv, tw, m }); H += s.len; }
-    const dv = rows.reduce((a, r) => a + r.dv, 0); const N0 = d.real ? 9150 : 9350; let need = N0, left = 0, full = 0; rows.forEach(r => { const u = Math.min(need, r.dv); need -= u; left += r.dv - u; }); let acc = 0, k = 0; for (; k < rows.length; k++) { acc += rows[k].dv; if (acc >= N0) break; } for (let i = k; i < rows.length; i++) full += rows[i].dv;
+    const dv = rows.reduce((a, r) => a + r.dv, 0); const N0 = d.real ? 9150 : 9350; let need = N0, left = 0, full = 0; rows.forEach(r => { const u = Math.min(need, r.dv); need -= u; left += r.dv - u; }); let acc = 0, k = 0; for (; k < rows.length; k++) { acc += rows[k].dv; if (acc >= N0) break; } for (let i = k; i < rows.length; i++) full += rows[i].dv; if (!S[k] || !refuelable(S[k])) full = 0;
     return { c, rows, dv, mass: m, H, twr: rows[0] ? rows[0].tw : 0, orbit: rows.length > 0 && need <= 0, left: need <= 0 ? left : 0, full: need <= 0 ? full : 0, short: need };
   }
   // Імовірність, що ракета відпрацює без аварії; exp — напрацювання двигунів
@@ -142,6 +149,6 @@ const Parts = (() => {
   // Замінює вантаж готової ракети, підбираючи обтічник
   function withPay(d, id) { const own = id === 'own', P = own ? { dia: 1.9 } : CAT[id]; d = clone(d); d.core = d.core.filter(p => { const k = kindOf(p); return k !== 'fair' && !isPay(k); }); d.core.unshift(...(own ? [{ id: 'busM', side: [{ id: 'mSol' }, { id: 'mCam' }, { id: 'mDish' }] }, { id: 'mEng' }] : [{ id }])); if (!P.crew && !P.shield || P.look !== 'crew') { const w = P.dia / .94, f = [2.6, 4.2, 5.2, 7.5, 9.5].find(x => x >= w) || 9.5, t = d.core.find(p => kindOf(p) === 'tank'); const c = info(t).dia; d.core.unshift(P.dia < 1.25 && c < 2 ? { id: 'fair2.6', dia: 1.3 } : { id: 'fair' + f }); } return d; }
   const find = n => READY.find(r => r.name === n);
-  return { add, E, find, DIAF: [2.6, 4.2, 5.2, 7.5, 9.5], ENG, FUEL, DIA, CAT, CATS, PAY, QUAL, RET, READY, info, kindOf, isPay, make, stats, risk, withPay, clone, nozz };
+  return { units, refuelable, add, E, find, DIAF: [2.6, 4.2, 5.2, 7.5, 9.5], ENG, FUEL, DIA, CAT, CATS, PAY, QUAL, RET, READY, info, kindOf, isPay, make, stats, risk, withPay, clone, nozz };
 })();
 if (typeof module !== 'undefined') { module.exports = Parts; global.Parts = Parts; require('./real.js'); }
