@@ -42,7 +42,7 @@ const Biz = (() => {
   const needU = (k, u) => Math.round(U[k].s * LS[u.l] * (1 - .12 * (u.au || 0))), total = W => { const b = B(W); if (!b) return 0; let n = 0; for (const k in b.u) n += b.u[k].n + (b.u[k].h ? 1 : 0); for (const k in b.o) n += b.o[k].n + (b.o[k].h ? 1 : 0); return Math.round(n); };
   const shop = W => { let n = 0; for (const k in W.biz.u) if (W.biz.u[k].l) n += needU(k, W.biz.u[k]); return n; }, needO = (W, k) => Math.max(2, Math.ceil(shop(W) * O[k].sh)), mf = m => .65 + .45 * m / 100;
   // Сила відділу 0–1: без директора відділу немає
-  const E = (W, k) => { const o = dir(W, k); return o ? clamp(clamp(o.n / needO(W, k), .15, 1) * (.25 + .35 * o.sk + .5 * o.h.x) * mf(o.mood), 0, 1) : 0; };
+  const E = (W, k) => { const o = dir(W, k); return o ? clamp(clamp(o.n / needO(W, k), .15, 1) * (.25 + .35 * o.sk + .5 * o.h.x) * mf(o.mood) * (typeof Office < 'u' ? Office.eff(W) : 1), 0, 1) : 0; };
   const boss = k => U[k].g === 'S' ? 'prod' : 'raw';
   function eff(W, k) { const u = unit(W, k); if (!u || !u.l || u.st > W.t) return 0; const d = dir(W, boss(k)), h = u.h; return Math.pow(clamp(u.n / Math.max(1, needU(k, u)), 0, 1), .9) * (.5 + .65 * u.sk) * mf(u.mood) * (h ? .88 + .28 * h.x + (h.tr === 'tough' ? .06 : 0) : .75) * (d ? .9 + .2 * d.h.x : .8) * (1 + .08 * (u.au || 0)) * (1 + .08 * E(W, 'tech')) * [.88, 1, 1.2][W.biz.tempo]; }
   const qual = (W, k) => { const u = unit(W, k); return u && u.l ? clamp(.42 * u.sk + .18 * u.mood / 100 + (u.h ? .18 * u.h.x + (u.h.tr === 'pedant' ? .06 : 0) : 0) + .26 * E(W, 'tech') + [.06, 0, -.1][W.biz.tempo], 0, 1) : 0; };
@@ -93,7 +93,7 @@ const Biz = (() => {
     const b = W.biz, H = E(W, 'hr'), Sp = E(W, 'sup'), Tm = dt / 30, tr = b.pay * (1 + .02 * W.rep / 50); let pay = 0, fac = 0; const rush = b.tempo === 2, broke = !W.free && W.money < 0;
     // люди: набір, досвід, настрій, звільнення
     const folk = (r, o, nd, isO) => {
-      const h = o.h, gap = nd - o.n, lead = h ? (h.x - .4) * 18 + (h.tr === 'human' ? 9 : h.tr === 'tough' ? -7 : 0) : -8, load = nd ? clamp((nd - o.n) / nd, 0, 1) : 0, T = clamp(58 + 95 * (b.pay - 1) + lead - 26 * load * (o.n > 0 ? 1 : 0) + [6, 0, -14][b.tempo] + b.soc * 9 + 9 * E(W, 'adm') + 5 * H - (broke ? 45 : 0), 2, 99); o.mood += (T - o.mood) * (1 - Math.exp(-dt / 45));
+      const h = o.h, gap = nd - o.n, lead = h ? (h.x - .4) * 18 + (h.tr === 'human' ? 9 : h.tr === 'tough' ? -7 : 0) : -8, load = nd ? clamp((nd - o.n) / nd, 0, 1) : 0, T = clamp(58 + 95 * (b.pay - 1) + lead - 26 * load * (o.n > 0 ? 1 : 0) + [6, 0, -14][b.tempo] + b.soc * 9 + 9 * E(W, 'adm') + (typeof Office < 'u' ? Office.mood(W) + Office.fmood(W) : 0) + 5 * H - (broke ? 45 : 0), 2, 99); o.mood += (T - o.mood) * (1 - Math.exp(-dt / 45));
       const q = clamp(.011 * (1 + Math.pow(Math.max(0, 66 - o.mood) / 15, 2)) * (1 - .35 * H), 0, .3); o.q = q; o.n = Math.max(0, o.n - o.n * q * Tm);
       const nw = g => { const a = Math.min(g, Math.max(0, nd - o.n)); if (a <= 0) return; const s = clamp(.2 + .22 * H + .25 * (b.pay - 1), .1, .6); o.sk = (o.sk * o.n + s * a) / (o.n + a); o.n += a; C.hire += a * PAY * .25; };
       if (gap > .01) { if (dir(W, 'hr') || isO && o.h) nw((.35 + nd * .018) * (.5 + 1.4 * H) * clamp(tr, .5, 1.6) * dt); else if (o.ag) nw((.4 + nd * .05) * dt); } if (o.ag && o.n >= nd - .5) o.ag = 0; if (o.n > nd) o.n = Math.max(nd, o.n - (o.n - nd) * .02 * dt);
@@ -107,7 +107,7 @@ const Biz = (() => {
       if (Z && Z.l) { const want = Math.max(use(W, m) * 3, .3), room = b.sell ? 1e9 : Math.max(0, want - b.mat[m]), v = Math.min(cap('r_' + m), room), r = v * .25, h = Math.min(b.raw[m], r); b.raw[m] -= h; C.mat += (r - h) * (1 - .1 * Sp) + v * .15; b.mat[m] += v; C.out['r_' + m] = (C.out['r_' + m] || 0) + v; if (b.mat[m] > want && b.sell) { sell(b.mat[m] - want, .85, 'Матеріали'); b.mat[m] = want; } } }
     // цехи: із матеріалів — деталі
     for (const k in REC) { const u = b.u[k]; if (!u || !u.l) continue; b.part[k] = b.part[k] || 0; const mx = Math.max(1.3 * ((b.want || {})[k] || 0), U[k].cap * LV[u.l] * (1 + .8 * Sp)); let v = cap(k); if (!b.sell) v = Math.min(v, Math.max(0, mx - b.part[k])); if (v <= 0) continue; for (const m in REC[k]) { const r = v * MSH * REC[k][m], h = Math.min(b.mat[m], r); b.mat[m] -= h; C.mat += (r - h) * (1 - .1 * Sp) * (b.pr[m] > W.t ? 1.4 : 1); } const bad = clamp(.02 + .1 * (1 - qual(W, k)) + .75 * (u.q || 0), 0, .25); v *= 1 - bad; u.bad = bad; b.part[k] += v; C.out[k] = (C.out[k] || 0) + v; if (b.part[k] > mx && b.sell) { sell(b.part[k] - mx, .72, 'Деталі'); b.part[k] = mx; } }
-    C.pay += pay; C.fac += fac;
+    C.pay += pay; C.fac += fac * (typeof Office < 'u' ? Office.fk(W) : 1);
   }
   function time(W, days, say0) {
     const b = B(W); if (!b || days <= 0 || !Object.keys(b.u).length && !Object.keys(b.o).length) return; const C = { pay: 0, fac: 0, mat: 0, hire: 0, sell: {}, out: {} }, t1 = W.t; let left = days, t = t1 - 0; const n = Math.max(1, Math.ceil(days / Math.max(1, days / 400))), dt = days / n;

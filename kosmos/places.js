@@ -15,6 +15,7 @@ const Places = (() => {
     if (Earth.ok) { const w = x.sea || Earth.water(x.la, x.lo) > .5, c = Earth.country(x.la, x.lo); if (c && !r.code) { r.code = c[0]; r.land = c[0] === 'FR' && x.lo < -40 ? 'Французька Гвіана' : c[1]; if (r.land === 'Французька Гвіана') r.code = 'GF'; } r.wet = w && x.id !== 'rent' ? 1 : 0; for (let a = 0; a < 360; a += 45) { const q = Earth.dest(x.la, x.lo, 45, a); if (Earth.water(...q) > .5) r.coast = 1; } if (r.wet || r.coast) r.sea = sea(x.la, x.lo); r.h = Earth.elev(x.la, x.lo); r.col = Earth.ground(x.la, x.lo); const g = r.col, m = Math.max(...g), snow = m > .78 && g[2] > .66 || Math.abs(x.la) > 72, dry = !snow && g[0] > g[1] * 1.12 && g[0] > .42; r.snow = snow; r.dry = dry; r.kind = r.wet ? 'Морська платформа' : r.h > 1500 ? 'Гори' : r.h > 500 ? 'Плоскогір’я' : r.coast ? 'Узбережжя' : snow ? 'Снігова рівнина' : dry ? 'Пустеля або степ' : 'Зелена рівнина'; if (r.wet && b[1] > 700) { r.land = 'Нейтральні води'; r.code = ''; } }
     C.set(k, r); return r;
   }
+  const cityInfo = n => { const q = CITY.find(z => z[0] === n); return q ? info({ la: q[1], lo: q[2] }) : { code: '', land: '' }; }, cities = (x, n) => { const L = CITY.map(q => ({ n: q[0], km: dist(x.la, x.lo, q[1], q[2]) })).sort((a, b) => a.km - b.km), big = L.filter(q => !Office.city(q.n).f.includes('s')), O = L.slice(0, 1); for (const q of big) if (O.length < n && !O.includes(q)) O.push(q); return O.map(q => ({ ...q, fl: flag(cityInfo(q.n).code) })); };
   const title = r => `${flag(r.code)} ${r.wet && r.code ? `Біля берегів: ${r.land}` : r.land || r.sea}`.trim();
   const near = r => `${r.city}, ${X.nf(Math.max(1, Math.round(r.km)))} км`;
   // ---- Шматок карти з кордонами
@@ -48,5 +49,5 @@ const Places = (() => {
   // Рудники стоять там, де ця сировина є насправді
   const MINE = { al: [10.9, -14.3, 'GN', 'Гвінея, Боке'], st: [47.9, 33.4, 'UA', 'Україна, Кривий Ріг'], ti: [50.7, 28.7, 'UA', 'Україна, Іршанськ'], ni: [-2.5, 121.3, 'ID', 'Індонезія, Сулавесі'], cf: [31.9, -102.1, 'US', 'США, Техас'], el: [-24.3, -69.1, 'CL', 'Чилі, пустеля Атакама'], cer: [35.9, -82.1, 'US', 'США, Спрус-Пайн'] };
   const mine = m => { const q = MINE[m], h = home(); return `${flag(q[2])} ${I18n.tr(q[3])}, ${X.nf(Math.round(dist(q[0], q[1], h.la, h.lo) / 10) * 10)} ${I18n.tr('км до заводу')}`; };
-  return { init: x => X = x, info, title, near, flag, nm, card, sum, pins, fold, home, built, bar, pickHtml, setAt, MINE, mine, get open() { return open; } };
+  return { init: x => X = x, cityInfo, cities, info, title, near, flag, nm, card, sum, pins, fold, home, built, bar, pickHtml, setAt, MINE, mine, get open() { return open; } };
 })();
