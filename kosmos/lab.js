@@ -36,10 +36,11 @@ const Lab = (() => {
   // Ціна й маса захисту
   function protect(W, d, t) { const c = payOf(d), o = { c: 0, m: 0, tps: null, sun: null }; if (coated(d)) o.tps = pickTps(d, t); if (!c || own(c)) return o; if (shielded(d)) { const k = pickTps(d, t), T = TPS[k], A = c.shield || d.core.some(p => Parts.kindOf(p) === 'shield') ? area(d) : 0; o.tps = k; o.c += T.c * A * (has(W, 'tiles') && !W.free ? .5 : 1); o.m += Math.max(0, T.m - 32) * A; } const k = pickSun(d, t), S = SUN[k]; o.sun = k; o.c += k === 'mli' ? 0 : S.c; o.m += k === 'mli' ? 0 : S.m * c.m; return o; }
   // Надійність по частинах
+  const sure = d => .7 ** new Set(d.core.flatMap(p => p.side || []).filter(x => (Parts.CAT[x.id] || {}).sure).map(x => x.id)).size; // запасні системи свого супутника
   const P0 = { str: .022, sat: .04, tps: .03 };
   function parts(W, d, t) {
     const F = Crew.factor(W) / 1.2, c = payOf(d), sid = strId(d), sn = cnt(W, 'str', sid) + (proven(d) ? 2 : 0), o = [{ k: 'eng', n: 'Двигуни', ok: Crew.rel(W, d, W.test) }, { k: 'str', id: sid, n: 'Корпус і баки', ok: 1 - P0.str * .3 ** sn * F, t: sn }];
-    if (c) { const id = c.id, n = cnt(W, 'sat', id) + (own(c) ? 2 : 0); o.push({ k: 'sat', id, n: c.crew ? 'Корабель' : 'Апарат', ok: 1 - P0.sat * .3 ** n * F, t: n }); if (shielded(d)) { const k = own(c) && !coated(d) ? 'real' : pickTps(d, t), n = cnt(W, 'tps', k) + (own(c) ? 3 : 0); o.push({ k: 'tps', id: k, n: 'Теплозахист', ok: 1 - P0.tps * .3 ** n * F, t: n }); } } return o;
+    if (c) { const id = c.id, n = cnt(W, 'sat', id) + (own(c) ? 2 : 0); o.push({ k: 'sat', id, n: c.crew ? 'Корабель' : 'Апарат', ok: 1 - P0.sat * .3 ** n * F * sure(d), t: n }); if (shielded(d)) { const k = own(c) && !coated(d) ? 'real' : pickTps(d, t), n = cnt(W, 'tps', k) + (own(c) ? 3 : 0); o.push({ k: 'tps', id: k, n: 'Теплозахист', ok: 1 - P0.tps * .3 ** n * F, t: n }); } } return o;
   }
   const all = (W, d, t) => parts(W, d, t).reduce((a, p) => a * p.ok, 1);
   // Що можна випробувати в цій ракеті

@@ -54,16 +54,28 @@ const Parts = (() => {
   [['busS', 'Платформа мала', 1.2, 1, 120, 2], ['busM', 'Платформа середня', 1.9, 1.8, 480, 6], ['busL', 'Платформа велика', 2.6, 2.6, 1300, 14]].forEach(([id, n, d, l, m, c]) => add(id, { cat: 'mod', kind: 'bus', n, dia: d, len: l, m, c, t: 'основа власного супутника' }));
   const M = (id, n, m, c, cap, t, o) => add(id, Object.assign({ cat: 'mod', kind: 'mod', side: 1, n, m, c, cap, dia: 1, len: 1, num: 1, t }, o));
   M('mSol', 'Сонячні панелі', 60, .8, 'pow', 'живлення до Юпітера', { num: 2, look: 'solar', dia: 3.6 }); M('mRtg', 'РІТЕГ', 58, 14, 'pow', 'ядерне живлення для далеких місій', { look: 'rtg' }); M('mDish', 'Гостронаправлена антена', 45, 2.5, 'comm', 'зв’язок', { look: 'dish' }); M('mNet', 'Інтернет-антени', 90, 3, 'net', 'мережа', { look: 'box' }); M('mCam', 'Телеоб’єктив', 140, 9, 'photo', 'знімки', { look: 'cam' }); M('mRad', 'Радар', 310, 16, 'radar', 'крізь хмари', { look: 'panel', num: 2, dia: 2.6 }); M('mMet', 'Метеоприлади', 120, 8, 'weather', 'погода', { look: 'box' }); M('mNav', 'Атомний годинник', 70, 11, 'nav', 'навігація', { look: 'box' }); M('mTel', 'Дзеркало телескопа', 900, 60, 'scope', 'астрономія', { look: 'cam', dia: 1.6 }); M('mSci', 'Наукові прилади', 85, 7, 'probe', 'спектрометр, магнітометр', { look: 'boom' });
+  M('mCpu', 'Запасний комп’ютер', 24, 3, 'cpu', 'підхопить керування, якщо зависне головний', { look: 'box', sure: 1 }); M('mBat', 'Акумулятори', 75, 1.6, 'bat', 'живлять апарат у тіні Землі', { look: 'bat', sure: 1 }); M('mGyr', 'Гіродини', 48, 4, 'gyr', 'повертають апарат без палива', { look: 'gyr', sure: 1 });
   add('mEng', { cat: 'mod', kind: 'sprop', n: 'Маневрова установка', dia: 1.6, len: 1.3, m: 90, c: 1.4, prop: 700, t: 'гідразин 0,7 т, 3 кН', vac: 3 });
   const CATS = [['tank', 'Баки'], ['eng', 'Двигуни'], ['solid', 'Прискорювачі'], ['frame', 'Каркас'], ['land', 'Посадка'], ['crew', 'Кабіни'], ['sat', 'Супутники'], ['mod', 'Свій супутник']];
   const PAY = Object.fromEntries(Object.values(CAT).filter(p => p.kind === 'pay').map(p => [p.id, p]));
   // Матеріали: ціна, маса конструкції, ризик відмови
   const QUAL = { cheap: { n: 'Дешеві', c: .78, m: 1.08, r: 2.6 }, std: { n: 'Стандартні', c: 1, m: 1, r: 1 }, prem: { n: 'Титан і карбон', c: 1.35, m: .92, r: .5 } };
 
+  // Матеріал баків: k — маса порівняно зі звичайним алюмінієм, c — ціна, skin — вигляд
+  const HULL = {
+    al: { n: 'Алюмінієвий сплав', k: 1, c: 1, d: 'Стандарт для ракет: легкий і дешевий. Плавиться при 660 °C.' },
+    li: { n: 'Алюміній із літієм', k: .92, c: 1.4, d: 'На 8% легший за звичайний алюміній. Так зроблено баки Falcon 9 і останні баки шатла.' },
+    steel: { n: 'Нержавка', k: 1.25, c: .6, skin: 'steel', d: 'Важча, зате дешева й тримає жар до 1400 °C. Матеріал Starship.' },
+    carbon: { n: 'Вуглепластик', k: .72, c: 2.4, skin: 'carbon', d: 'Найлегший і дорогий. Так зроблено Electron. Жару боїться.' }
+  };
+
+  // З чого бак зроблено від початку: у Starship це нержавка, в Electron вуглепластик
+  const hull0 = p => { const s = p.sk0 !== undefined ? p.sk0 : p.skin; return s === 'steel' ? 'steel' : s === 'carbon' ? 'carbon' : 'al'; }, hullOf = p => p.hull || hull0(p);
+
   // Екземпляр деталі: {id, dia?, len?, n?, side?:[{id,n,stack?}]}
   function info(p, q = QUAL.std) {
     const c = CAT[p.id], dia = p.dia || c.dia, len = p.len || c.len; if (!c) return null; const o = { c, kind: c.kind, dia, len, m: c.m || 0, prop: 0, cost: c.c || 0 };
-    if (c.kind === 'tank') { const z = p.pm ? len / p.l0 * (dia / p.d0) ** 2 : 0; o.d2 = p.d2 ? p.d2 * dia / p.d0 : 0; o.prop = z ? p.pm * 1e3 * z : vol(dia, len, c.f) * 1e3; const dry = z ? p.dm * 1e3 * z : o.prop * FUEL[c.f].k + 30 * dia * dia + 20; o.m = dry * q.m; o.cost = dry / 1e3 * .28 * q.c + o.prop * 8e-7 + .05; }
+    if (c.kind === 'tank') { const z = p.pm ? len / p.l0 * (dia / p.d0) ** 2 : 0; o.d2 = p.d2 ? p.d2 * dia / p.d0 : 0; o.prop = z ? p.pm * 1e3 * z : vol(dia, len, c.f) * 1e3; const dry = z ? p.dm * 1e3 * z : o.prop * FUEL[c.f].k + 30 * dia * dia + 20; const h1 = HULL[hullOf(p)], h0 = HULL[hull0(p)], hu = { k: h1.k / h0.k, c: h1.c / h0.c }; o.m = dry * q.m * hu.k; o.cost = dry / 1e3 * .28 * q.c * hu.c + o.prop * 8e-7 + .05; }
     if (c.kind === 'eng') { const e = ENG[c.eng], n = p.n || c.count; o.n = n; o.e = e; o.len = nozz(e); o.m = e.m * 1e3 * n; o.cost = e.c * n * (q.c * .5 + .5); o.need = n > 1 ? Math.sqrt(n * 1.12) * e.d * (n > 8 ? .98 : 1.02) : e.d; }
     if (c.kind === 'solid') { o.m = c.dry * 1e3; o.prop = c.prop * 1e3; }
     if (/sep$|nose|fair|shield/.test(c.kind) && p.dia && p.dia !== c.dia) { const k = (p.dia / c.dia) ** 2; o.m *= k; o.cost *= p.dia / c.dia; o.len = c.kind === 'shield' ? c.len : c.len * p.dia / c.dia; }
@@ -121,8 +133,8 @@ const Parts = (() => {
   }
   const refuelable = x => x.dia >= 5 && /^(ch4|nh)$/.test((ENG[x.eng] || {}).f);
   const clone = x => JSON.parse(JSON.stringify(x));
-  function stats(d) {
-    const c = make(d), S = c.stages; let m = c.pay.mass + (c.fair ? c.fair.mass : 0), H = c.fair ? c.fair.len : c.pay.len + (c.pay.elen || 0); const rows = [];
+  function stats(d, x = 0) {
+    const c = make(d), S = c.stages; let m = x + c.pay.mass + (c.fair ? c.fair.mass : 0), H = c.fair ? c.fair.len : c.pay.len + (c.pay.elen || 0); const rows = [];
     for (let i = S.length - 1; i >= 0; i--) { const s = S[i], use = s.prop - (s.reserve || 0); let dv, tw; m += s.dry + s.prop;
       if (s.b) { const b = s.b, bu = (b.prop - (b.reserve || 0)) * b.n, m0 = m + b.n * (b.dry + b.prop), k = b.solid || s.full ? 1 : .55, fb = b.vac / (b.isp * G0) * b.n, fc = k * s.vac / (s.isp * G0), uc = Math.min(use * .9, fc * bu / fb), ve = (b.vac * b.n + k * s.vac) / (fb + fc) * .96, m2 = m - uc; dv = ve * Math.log(m0 / (m0 - bu - uc)) + s.isp * G0 * Math.log(m2 / (m2 - use + uc)); tw = (b.sl * b.n + k * s.sl) / m0 / G0; m = m0; }
       else { dv = s.isp * (i ? 1 : .955) * G0 * Math.log(m / (m - use)); tw = (i ? s.vac : s.sl) / m / G0; } rows.unshift({ dv, tw, m }); H += s.len; }
@@ -149,6 +161,6 @@ const Parts = (() => {
   // Замінює вантаж готової ракети, підбираючи обтічник
   function withPay(d, id) { const own = id === 'own', P = own ? { dia: 1.9 } : CAT[id]; d = clone(d); d.core = d.core.filter(p => { const k = kindOf(p); return k !== 'fair' && !isPay(k); }); d.core.unshift(...(own ? [{ id: 'busM', side: [{ id: 'mSol' }, { id: 'mCam' }, { id: 'mDish' }] }, { id: 'mEng' }] : [{ id }])); if (!P.crew && !P.shield || P.look !== 'crew') { const w = P.dia / .94, f = [2.6, 4.2, 5.2, 7.5, 9.5].find(x => x >= w) || 9.5, t = d.core.find(p => kindOf(p) === 'tank'); const c = info(t).dia; d.core.unshift(P.dia < 1.25 && c < 2 ? { id: 'fair2.6', dia: 1.3 } : { id: 'fair' + f }); } return d; }
   const find = n => READY.find(r => r.name === n);
-  return { units, refuelable, add, E, find, DIAF: [2.6, 4.2, 5.2, 7.5, 9.5], ENG, FUEL, DIA, CAT, CATS, PAY, QUAL, RET, READY, info, kindOf, isPay, make, stats, risk, withPay, clone, nozz };
+  return { HULL, hullOf, hull0, units, refuelable, add, E, find, DIAF: [2.6, 4.2, 5.2, 7.5, 9.5], ENG, FUEL, DIA, CAT, CATS, PAY, QUAL, RET, READY, info, kindOf, isPay, make, stats, risk, withPay, clone, nozz };
 })();
 if (typeof module !== 'undefined') { module.exports = Parts; global.Parts = Parts; require('./real.js'); }
