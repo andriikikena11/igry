@@ -500,7 +500,15 @@ const Sim = (() => {
   function warm(s, dt) { // температура навітряного й підвітряного боку, К
     if (!s.cap && s.pay && /^(dragonc?|vostok|gemini|soyuz|shenzhou|apollo|orion)$/.test((Parts.CAT[s.pay.id] || {}).look || '') &&  s.kind === 'ship' && s.si >= s.stages.length - 1 && s.met > 900 && dot(s.r, s.v) < 0 && s.heat > 2e4) { s.cap = 1; say(s, 'Лишилася капсула: службовий відсік згорить окремо', 'sep'); }
     if (s.Tw === undefined) s.Tw = s.Tl = 290; const w = wall(s), x = cur(s), Rn = clamp(Math.max(x && !x.pay ? x.dia : 0, s.pay && s.pay.dia || 0, 1) * (w.k === 'abl' ? 1 : .5), .5, 5), q = (s.heat || 0) / Math.sqrt(Rn), T0 = 230, h = Math.min(dt, .25);
-    const f = (T, q, C) => clamp(T + (q - w.e * SB * (T ** 4 - T0 ** 4)) / (C + 4 * w.e * SB * T ** 3 * h) * h, 60, w.k === 'abl' ? 3300 : 4000); s.Tw = f(s.Tw, q, w.C); s.Tl = f(s.Tl, q * (s.mode === 'tumble' ? .3 : .035), 9000); if (s.Tw > (w.k === 'al' ? 480 : 700)) s.char = Math.min(1, (s.char || 0) + dt * (w.k === 'al' ? (s.Tw - 480) / 1.2e4 : (s.Tw - 700) / 9e4)); s.wk = w.k; s.wm = w.m; tiles(s, w, q, dt); return w;
+    const f = (T, q, C) => clamp(T + (q - w.e * SB * (T ** 4 - T0 ** 4)) / (C + 4 * w.e * SB * T ** 3 * h) * h, 60, w.k === 'abl' ? 3300 : 4000); s.Tw = f(s.Tw, q, w.C); s.Tl = f(s.Tl, q * (s.mode === 'tumble' ? .3 : .035), 9000); if (s.Tw > (w.k === 'al' ? 480 : 700)) s.char = Math.min(1, (s.char || 0) + dt * (w.k === 'al' ? (s.Tw - 480) / 1.2e4 : (s.Tw - 700) / 9e4)); s.wk = w.k; s.wm = w.m; s.Tx = Math.max(s.Tx || 0, s.Tw); s.Ty = Math.max(s.Ty || 0, s.Tl);
+    if (q > 2e3) { const va = airspeed(s), u = unit(va), X = unit(cross(s.nose, s.n)), Z = cross(X, s.nose), L = [dot(u, X), dot(u, s.nose), dot(u, Z)], k = Math.min(1, dt * q / 4e6), o = s.cd || L; s.cd = s.mode === 'tumble' ? mul(o, 1 - k * .5) : add(mul(o, 1 - k), L, k); } tiles(s, w, q, dt); return w;
+  }
+  // Сліди польоту: гасова сажа лягає на ступінь, що гальмує двигуном назустріч потоку; спека Венери пече фарбу; пил з ґрунту сідає знизу
+  const SOOT = { rp: 1, sol: .8, hy: .35, ch4: .22, nh: 0, lh: 0 };
+  function marks(s, b, dt) {
+    const alt = len(s.r) - b.R, x = cur(s); if (b.atm && x && burning(s) && dot(s.r, s.v) < 0 && s.met > 60 && alt < 9e4) { const pr = press(b, alt); if (pr > 2e-4) { const t = (x.vis || []).find(v => v.k === 'tank'), k = SOOT[t ? t.f : 'hy'] || 0; s.soot = Math.min(1, (s.soot || 0) + dt * k / 75); } }
+    if (b.id === 'venus' && alt < 3.5e4) s.bake = Math.min(1, (s.bake || 0) + dt / 1500);
+    if (alt < 60 && x && burning(s) && b.id !== 'earth' && !b.gas) { const q = Math.min(1, (s.dst && s.dst.b === b.id ? s.dst.k : 0) + dt * .06); s.dst = { b: b.id, k: q }; }
   }
   // ---- Розвал в атмосфері: кожен уламок летить, гріється й догорає сам ----
   const FR = [ // назва, частка маси, площа на кг, межа плавлення К, частка, що доживає до води
@@ -568,7 +576,7 @@ const Sim = (() => {
     s.r = add(r, add(add(v, v4), add(v2, v3), 2), dt / 6); s.v = add(v, add(add(a1, a4), add(a2, a3), 2), dt / 6);
     s.gload = Math.abs(P0.T / m0 + (dot(airspeed(s), u) < 0 ? drag0 : -drag0)) / G0 + (glide ? len(glide) / G0 : 0); s.t += dt; s.met += dt;
     if (x) { x.prop = Math.max(0, x.prop - P0.f * dt); if (x.b) x.b.prop = Math.max(0, x.b.prop - P0.fb * dt); }
-    if (b.atm && !s.ghost && (s.heat > 500 || s.Tw > 320)) warm(s, dt); checks(s, b, m0);
+    if (b.atm && !s.ghost && (s.heat > 500 || s.Tw > 320)) warm(s, dt); if (!s.ghost) marks(s, b, dt); checks(s, b, m0);
   }
   // Відмови: один двигун зі зв'язки або вибух
   function faults(s, x) {
