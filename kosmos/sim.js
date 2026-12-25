@@ -649,10 +649,10 @@ const Sim = (() => {
     return s.t - t0;
   }
   // Вивести вантаж на поточній орбіті: повертає запис супутника
-  function deploy(s) {
+  function deploy(s, rel) {
     if (s.phase !== 'fly' || !s.pay || !s.pay.id || s.pay.crew || s.pay.legs || s.pay.broken || s.pay.emptied) return null; const o = orbit(s), b = B[s.body]; if (!o.closed || o.rp < b.R + (b.atm ? b.atm.top : 0) || o.ra > b.soi) return null;
     const own = s.stages.some(x => x.pay), P = s.pay; if (own) { while (cur(s) && !cur(s).pay) separate(s); s.done = true; } s.hasFair = false;
-    const q = { pay: P.id, name: P.n, look: P.look, count: P.count || 0, caps: P.caps, inc: P.inc || 0, mods: P.mods, items: P.items, body: s.body, r: s.r.slice(), v: s.v.slice(), t: s.t };
+    const q = { pay: P.id, name: P.n, look: P.look, count: P.count || 0, caps: P.caps, inc: P.inc || 0, mods: P.mods, items: P.items, body: s.body, r: s.r.slice(), v: s.v.slice(), t: s.t, sh: 1 }; { const R = rel || { d: 30 + s.stages.slice(s.si).reduce((a, x) => a + (x.len || 0), 0), v: .5 }; q.r = add(q.r, s.nose, R.d); q.v = add(q.v, s.nose, Math.max(.3, R.v)); }
     say(s, 'Виведено: ' + P.n + ', ' + km(o), 'good', { deploy: P.id, caps: P.caps, mass: P.total, count: P.count || 1, body: s.body, ap: o.ap, pe: o.pe, inc: o.inc }); if (P.id === 'ssnose') { Object.assign(q, { pay: 'starlink', name: 'Супутники зі Starship', look: 'starlink', count: 20, items: null }); s.events[s.events.length - 1].m = 'Виведено: ' + q.name + ', ' + km(o); P.emptied = 1; P.left = 0; P.door = 0; P.cargo = 0; } // ніс лишається на кораблі
     else if (!own) s.pay = null; else { const k = (P.items || []).filter(i => i.kind !== 'pay' || (Parts.CAT[i.id] || {}).eng); if (k.length && k.length < P.items.length) { q.items = P.items.slice(); P.items = k; } delete P.left; P.dep = 1; } return q;
   }

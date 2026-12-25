@@ -95,5 +95,5 @@ const Ops = (() => {
     if (o === cur) paint();
   }
   function next(c) { const q = o; if (c.end) c.end(); if (o !== q) return; o.i++; o.k = 0; o.go = 0; o.hold = 0; o.all = 0; o.w = 0; if (o.i >= o.S.length) { o.fin = 4; o.key = ''; $('op').innerHTML = `<div class="opt"><b>Готово!</b></div><p>${A.esc(o.title)}</p>`; } else paint(1); }
-  return { init, start, end, tick, get on() { return !!o; }, get hint() { return o ? o.fin ? 'Готово' : st() ? st().n + ': ' + st().d : '' : ''; } };
+  return { init, start, end, tick, get rel() { if (!o || !o.sats || !o.sats.length || !o.y0) return null; const L = o.sats, m = L.reduce((a, q) => a + q.at[1], 0) / L.length; return { d: o.y0() + m, v: o.v }; }, get on() { return !!o; }, get hint() { return o ? o.fin ? 'Готово' : st() ? st().n + ': ' + st().d : '' : ''; } };
 })();
