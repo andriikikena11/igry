@@ -53,6 +53,6 @@ const Blast = (() => {
       if (e.pr > .04 && !e.small && e.t < 1.1) { shell.visible = true; shell.position.set(...x); shell.scale.setScalar(e.R * .5 + 330 * e.t); shell.material.uniforms.k.value = .55 * Math.min(1, e.pr * 2.5) * (1 - e.t / 1.1) ** 2; } }
   }
   // Камера відходить, щоб уся куля була в кадрі, а потім іде за уламками
-  function cam(s) { const k = s.bk; if (!k || !k.ex) return null; const e = L.find(q => q.uid === s.uid && !q.small); if (!e) return { off: [0, 0, 0], H: 60 }; const w = Math.exp(-Math.max(0, k.t - (e.vac ? 4 : 7)) / 4), C = add(e.C, s.r, -1), D = len(C), R = e.vac ? 120 + 520 * Math.min(2.2, k.t) : e.R; return { off: mul(C, w * .55), H: Math.min(2600, 46 + w * (R * 1.9 + D * .5)) }; }
+  function cam(s) { const k = s.bk; if (!k || !k.ex) return null; const e = L.find(q => q.uid === s.uid && !q.small); if (!e) return { off: [0, 0, 0], H: k.down ? 12 : 60 }; const w = Math.exp(-Math.max(0, k.t - (e.vac ? 4 : 7)) / 4), C = add(e.C, s.r, -1), D = len(C), R = e.vac ? 120 + 520 * Math.min(2.2, k.t) : e.R; return { off: mul(C, w * .55), H: Math.min(2600, (k.down ? 10 + 36 * Math.exp(-(k.t - k.down) * .8) : 46) + w * (R * 1.9 + D * .5)) }; }
   const api = { q: 1, at(s) { cur = s; }, put, init, start, frame, cam, size, drop() { P = []; L = []; if (mesh) { mesh.visible = light.visible = flash.visible = shell.visible = false; } }, get n() { return P.length; }, get list() { return P; }, get on() { return P.length > 0; } }; return api;
 })();
