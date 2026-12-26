@@ -13,10 +13,11 @@ const Pow = (() => {
   }
   // Танкер без нагляду команда садить раніше, ніж сядуть батареї
   function fleet(w) { for (const m of w.fleet.slice()) if (isTk(m) && m.phase === 'fly' && !m.pwd && !w.ships.includes(m)) { if (!m.pe0) m.pe0 = w.t; if (w.t - m.pe0 > LIFE - WARN) { X.drop(m); X.say('Батареї танкера сідали: команда посадила його на Землю', 'good'); } } }
+  const ship = () => { const t = X.tst(); return t && /^flt:/.test(t) ? X.name(t) : null; };
   function hint(s) {
     const t = Math.max(0, left(s)), m = load(s); if (s.pwd) return ['Батареї сіли: двигуни й антени мовчать. Повітря повільно зніме танкер з орбіти', 1];
     if (t <= WARN) return [`Батарей лишилося на ${X.span(t)}. ${m >= 1 && depot() ? 'Стикуйтеся зі складом або вертайтеся' : 'Повертайтеся на Землю'}`, 1];
-    return [m < 1 ? `Пальне віддано. Батарей на ${X.span(t)}: можна додому` : depot() ? `Везете ${X.nf(m)} т для складу. Батарей на ${X.span(t)}. Тисніть «До складу»` : `На борту ${X.nf(m)} т пального, а складу на орбіті немає. Батарей на ${X.span(t)}`, 0];
+    return [m < 1 ? `Пальне віддано. Батарей на ${X.span(t)}: можна додому` : ship() ? `Везете ${X.nf(m)} т для корабля «${ship()}». Батарей на ${X.span(t)}. Тисніть «До корабля»` : depot() ? `Везете ${X.nf(m)} т для складу. Батарей на ${X.span(t)}. Тисніть «До складу»` : `На борту ${X.nf(m)} т пального, а складу на орбіті немає. Батарей на ${X.span(t)}`, 0];
   }
   // ---- Панелі пілотованого й далекого Starship: виїжджають після виходу на орбіту, ховаються перед тягою й посадкою
   function frame(s, g, dt) {
@@ -26,5 +27,5 @@ const Pow = (() => {
     if (!g.wng) { g.wng = new THREE.Group(); [1, -1].forEach(q => { const B = new Model.Bld(); B.wing(0, 0, 17, 3.6, 1); const m = B.mesh(); m.rotation.set(0, -q * Math.PI / 2, 0); m.position.set(x.dia * .33, 0, q * x.dia * .36); g.wng.add(m); }); g.wng.position.y = g.pay.position.y - 3; g.add(g.wng); }
     g.wng.visible = true; g.wng.children.forEach(m => m.scale.x = Math.max(.02, k));
   }
-  return { init: x => { X = x; }, isTk, left, load, depot, limit, tick, fleet, hint, frame, LIFE };
+  return { init: x => { X = x; }, isTk, ship, left, load, depot, limit, tick, fleet, hint, frame, LIFE };
 })();
