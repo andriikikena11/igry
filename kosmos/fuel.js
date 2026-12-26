@@ -9,7 +9,7 @@ const Fuel = (() => {
   // Скільки коштує один пуск танкера, зробленого з цієї ракети. Що повертається — платимо лише за знос, що згорає — платимо повністю
   function trip(s) {
     const L = s.stages.filter(x => !x.pay), top = L[L.length - 1], full = !!(top && top.shield && top.land); let c = 0, m = 0; for (const x of L) { const f = full || x.land && x !== top || x.back; c += (x.cost || 0) * (f ? .06 : 1); m += x.dry + (x.cap || x.prop); if (x.b) { c += (x.b.cost || 0) * x.b.n * (f ? .06 : 1); m += (x.b.dry + (x.b.cap || x.b.prop)) * x.b.n; } } m /= 1e3;
-    const cap = Math.round(cl(m * .03, 5, 150)); return { cap, full, part: !full && L.some(x => x !== top && (x.land || x.back)), c: r1(c + m * .0003 + 2 + m * .0008) };
+    const cap = Math.round(cl(m * .03, 5, 150)), key = [top ? top.eng : '', top ? top.dia : 0].join(), own = full && (W().tkr || {})[key]; return { cap, full, key, own, b: full && !own ? r1((top.cost || 20) * 1.3) : 0, days: own ? 0 : full ? 60 : 30, part: !full && L.some(x => x !== top && (x.land || x.back)), c: r1(c + m * .0003 + 2 + m * .0008) };
   }
   function log(m) { const f = F(); f.log = f.log || []; f.log.unshift([Math.round(W().t), m]); if (f.log.length > 8) f.log.pop(); }
   function send(q) { const w = W(), f = F(); X.money(-(q.one ? ONE.fly : BIG.fly), 'sop', 'Пуск танкера'); q.st = 'up'; q.at = w.t + 2 * DAY; q.t0 = w.t; if (q.one) f.tk.push(q); }

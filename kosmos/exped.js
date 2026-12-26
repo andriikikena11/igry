@@ -104,7 +104,7 @@ const Exped = (() => {
     if (s.body === 'earth') {
       if (!x.back) return { n: `Вирушити: ${D.n}`, plan: go(D.p, D.p === 'sun' ? null : { max: x.v * 1e3 * 1.02, win: 830 * DAY }), out: 1 };
       if (D.p === 'sun' && !x.out) return { n: `Вирушити: ${D.n}`, plan: go('sun'), out: 1 };
-      const ve = Math.sqrt(Space.dot(s.v, s.v) - 2 * b.mu / Space.len(s.r) + 2 * b.mu / (b.R + 1.2e5)); if (ve > (direct ? 13400 : 11600) && left > 300) return { n: 'Гальмувати біля Землі', cap: b.soi * .25 }; return { n: 'Капсулою на Землю', land: 1 };
+      const ve = Math.sqrt(Space.dot(s.v, s.v) - 2 * b.mu / Space.len(s.r) + 2 * b.mu / (b.R + 1.2e5)); if (ve > (direct ? 14600 : 11600) && left > 300 && !(ve < 14600 && left < (ve - 11e3) * 1.1 + 200)) return { n: 'Гальмувати біля Землі', cap: b.soi * .25 }; return { n: 'Капсулою на Землю', land: 1 };
     }
     if (s.body === 'sun') { if (x.back) { if (D.p === 'sun' && !x.peri) return o.toPe > 0 && o.toPe < o.toAp ? { n: 'До найближчої точки', wait: o.toPe } : { n: 'До найближчої точки', wait: 60 }; return { n: 'Курс на Землю', plan: go('earth') }; } return { n: `Курс: ${B[D.p].name}`, plan: go(D.p) }; }
     if (s.body === D.p) { if (hyp) return { n: `Гальмувати: ${b.name}`, cap: b.gas ? Math.min(b.soi * .4, (b.R + b.low) * 30) : 0 }; if (x.back) return { n: 'Вирушити додому', plan: () => homeward(s, direct, left / E.loss), home: 1 }; if (D.m) return { n: `Летіти: ${D.n}`, plan: go(D.m) }; return { n: D.land ? 'Відокремити посадковий модуль' : 'Дослідити з орбіти', split: D.land, study: !D.land }; }

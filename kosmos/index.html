@@ -95,6 +95,7 @@ button:disabled{opacity:.4;cursor:default}
 #fuel{grid-column:1/-1;font-size:14px;color:var(--soft)}
 #fuel div{height:9px;background:#cfd5d4;border-radius:5px;overflow:hidden;margin-top:2px}#fuel div i{display:block;height:100%;background:var(--ink)}
 #dial{width:148px;height:148px;touch-action:none;cursor:grab;display:block;border-radius:50%}
+#stB{display:block;width:100%;min-height:30px;padding:2px 4px;margin-top:3px;font-size:13px;line-height:1.15;font-weight:500;background:#12191cd9;color:#fff;border-radius:8px;text-align:center}
 #ang{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;height:44px;margin-top:-16px;pointer-events:none}
 #ang button{pointer-events:auto;font-size:21px;padding:0}#ang b{font-size:17px;padding-top:14px}
 #dirs,#warp{display:grid;gap:7px}#dirs{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -126,7 +127,7 @@ button:disabled{opacity:.4;cursor:default}
 <path id="adv" d="M71 0L56 -9V9Z" fill="#1f6feb"/><path id="cmd" d="M0 0H60" stroke="#d42a14" stroke-width="3" stroke-dasharray="5 4"/>
 <path id="nose" d="M-26 -6H20Q36 -5 44 0Q36 5 20 6H-26L-33 11V-11Z" fill="#12191c"/>
 </svg>
-<div id="ang"><button id="am" aria-label="Кут мінус 1 градус">−</button><b id="angT">90°</b><button id="ap1" aria-label="Кут плюс 1 градус">+</button></div>
+<div id="ang"><button id="am" aria-label="Кут мінус 1 градус">−</button><b id="angT">90°</b><button id="ap1" aria-label="Кут плюс 1 градус">+</button></div><button id="stB" aria-label="Чим повертає ракета"></button>
 </div></div>
 <div id="dirs" hidden><button data-m="manual">Вручну</button><button data-m="pro">За курсом</button><button data-m="ret">Проти курсу</button><button id="navb">Навігатор</button></div>
 <div id="warp"><button id="padB" aria-label="Пульт керування: показати або сховати" aria-pressed="false">Пульт</button><button id="wm" aria-label="Сповільнити час">−</button><button id="wT" aria-label="Пауза або продовжити">Час ×1</button><button id="wp" aria-label="Прискорити час">+</button></div>
@@ -385,5 +386,5 @@ dialog[open]{max-height:calc(100% - 14px - env(safe-area-inset-top) - env(safe-a
 <script src="net.js"></script>
 <script src="app.js"></script>
 <script src="pick.js"></script>
-<script>window.VER="26.12.2026 12:28";if("serviceWorker" in navigator)addEventListener("load",()=>{const n=navigator.serviceWorker,had=!!n.controller;n.addEventListener("controllerchange",()=>{if(had&&window.Upd)Upd.ready()});n.register("sw.js",{updateViaCache:"none"}).then(r=>{let t=Date.now();const u=()=>{if(!document.hidden&&Date.now()-t>20000){t=Date.now();r.update().catch(()=>{})}};addEventListener("visibilitychange",u);addEventListener("pageshow",u);addEventListener("online",u);setInterval(u,900000)}).catch(()=>{})});</script>
+<script>window.VER="26.12.2026 12:59";if("serviceWorker" in navigator)addEventListener("load",()=>{const n=navigator.serviceWorker,had=!!n.controller;n.addEventListener("controllerchange",()=>{if(had&&window.Upd)Upd.ready()});n.register("sw.js",{updateViaCache:"none"}).then(r=>{let t=Date.now();const u=()=>{if(!document.hidden&&Date.now()-t>20000){t=Date.now();r.update().catch(()=>{})}};addEventListener("visibilitychange",u);addEventListener("pageshow",u);addEventListener("online",u);setInterval(u,900000)}).catch(()=>{})});</script>
 </body></html>
