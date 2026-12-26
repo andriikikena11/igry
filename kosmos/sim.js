@@ -676,7 +676,7 @@ const Sim = (() => {
       if (it > budget) break;
       // Політ без тяги: точний крок за Кеплером, обмежений найближчою подією
       const o = orbit(s), v = len(s.v), r = alt + b.R; let h = left; if (N.until) h = Math.min(h, Math.max(1e-3, N.until - s.t));
-      const dk = derelict(s) && !s.nav ? sink(s, o) : 0; if (dk) h = Math.min(h, Math.max(30, 1500 / dk));
+      let dk = derelict(s) && !s.nav ? sink(s, o) : 0; if (s.pay && !s.exp && !s.dk && s.kind === 'ship' && s.body === 'earth' && o.pe > b.atm.top && o.pe < 6e5 && o.closed) { const S = sink(s, o); if (S) { const x = cur(s); h = Math.min(h, 3e3 / S); const dv = S * h * v / (2 * o.a); if (!s.pwd && x && x.isp && x.prop > 0 && deltaV(s) > 3 + dv) x.prop = Math.max(0, x.prop - mass(s) * dv / (x.isp * 9.80665)); else if (s.pwd || !s.pay.crew) dk = S; } } if (dk) h = Math.min(h, Math.max(30, 1500 / dk));
       const top = b.atm ? b.atm.top : 0; if (o.pe < top) h = Math.min(h, Math.max(.2, (alt - top) / Math.sqrt(v * v + 2 * b.mu * Math.max(0, 1 / (b.R + top) - 1 / r)) * .98));
       if (o.ra > b.soi) h = Math.min(h, Math.max(1, (b.soi - r) / v * .98 + .5));
       for (const k of b.kids) { const K = B[k]; if (o.ra < K.a * .8 - K.soi && o.closed) continue; if (o.rp > K.a * 1.3 + K.soi) continue; const e = rel(k, s.t), d = len(add(s.r, e.r, -1)), rv = len(add(s.v, e.v, -1)); if (d > K.soi) h = Math.min(h, Math.max(K.soi / (rv * 60) + .5, (d - K.soi) / (v + len(e.v) + 1) * .7)); }
