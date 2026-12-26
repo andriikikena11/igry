@@ -45,7 +45,7 @@ button:disabled{opacity:.4;cursor:default}
 
 <style>
 #guide{color:#fff;background:#1b2529;display:grid}
-#ships{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:5px;background:var(--red)}#ships:empty{display:none}#ships button{min-height:46px;line-height:1.1;font-size:16px;background:#ffffff2b;color:#fff;padding:3px 6px}#ships button small{display:block;font-weight:400;font-size:13px}#ships button[aria-pressed=true]{background:#fff;color:var(--ink)}
+#ships{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);overflow-x:auto;scrollbar-width:none;gap:4px;padding:5px;background:var(--red)}#ships:empty{display:none}#ships button{min-height:46px;line-height:1.1;font-size:16px;background:#ffffff2b;color:#fff;padding:3px 6px}#ships button small{display:block;font-weight:400;font-size:13px}#ships button[aria-pressed=true]{background:#fff;color:var(--ink)}
 #steps{display:flex;gap:3px;padding:5px 12px 0}#steps i{flex:1;height:4px;border-radius:3px;background:#ffffff33}#steps i.d{background:#7fe0a2}#steps i.n{background:#fff}
 #hint{margin:0;padding:4px 14px 6px;min-height:46px;font-size:15px;line-height:1.22;display:flex;gap:10px;align-items:center}#hint b{flex:none;font-size:13px;font-weight:600;color:#7fe0a2;max-width:74px}#hint.w{background:var(--red)}#hint.w b{color:#fff}
 </style>
@@ -163,7 +163,7 @@ dialog[open]>.pg{min-height:0}.vb{display:flex;gap:8px;margin-bottom:9px}.vb .se
 #hstat{display:grid;grid-template-columns:1.25fr 1fr 1.05fr 1.2fr 1.2fr;gap:4px;padding:6px 10px;background:#fff}#hstat div{line-height:1.12}#hstat span{display:block;font-size:13px;color:var(--soft);white-space:nowrap}#hstat b{font-size:17px;white-space:nowrap}
 #hall{position:relative;overflow:hidden;background:linear-gradient(#2b3a42,#4c616b 70%,#75868d 70.2%,#5a6a71)}#field{display:block;width:100%;height:100%;touch-action:none;cursor:grab}#hall::before,#hall::after{content:"";position:absolute;top:0;bottom:30%;width:9px;background:repeating-linear-gradient(#93a3a9 0 3px,#2b3a42 3px 26px);opacity:.35;pointer-events:none}#hall::before{left:12%}#hall::after{right:12%}
 #hmk div{position:absolute;right:8px;transform:translateY(-50%);color:#fff;font-size:13px;line-height:1.2;text-align:right;pointer-events:none;text-shadow:0 1px 3px #000}#hmk b{display:block;font-size:14px}
-#hside{position:absolute;left:8px;top:8px;display:grid;gap:6px}#hsp,#heng{width:auto!important;padding:0 12px!important;font-size:15px!important}#hside{justify-items:start}#hside button{width:44px;padding:0;font-size:20px;background:#fffffff0}
+#hside{position:absolute;left:8px;top:8px;display:grid;gap:6px}#hsp,#heng{width:auto!important;padding:0 12px!important;font-size:15px!important}#hside{justify-items:start}#han.wide #hshelf,#han.wide #hbot,#han.wide #hhow,#han.wide #heng,#han.wide #hsp,#han.wide #htool{display:none!important}#hfit[aria-pressed=true]{background:var(--ink)!important;color:#fff}#hside button{width:44px;padding:0;font-size:20px;background:#fffffff0}
 #hmsg{margin:0;padding:6px 12px;background:#fff;font-size:15px;line-height:1.25}#hmsg.no{background:#fbd9d3}#hmsg.yes{background:#d5ecd9}
 #htrash{position:absolute;left:0;right:0;bottom:0;padding:12px;text-align:center;background:#12191ce0;color:#fff;font-weight:600}#htrash.on{background:var(--red)}
 #htool{background:#fff;padding:7px 10px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}#htool[hidden]{display:none}#htool .nm{flex:1 1 100%;line-height:1.2}#htool .nm b{font-size:17px;margin-right:8px}#htool .nm span{font-size:14px;color:var(--soft)}.stp{display:inline-grid;grid-template-columns:40px auto 40px;align-items:center;text-align:center;gap:0 4px}.stp i{grid-column:1/-1;font-style:normal;font-size:13px;color:var(--soft)}.stp button{min-height:40px;padding:0;font-size:20px;background:var(--panel)}.stp b{min-width:48px}#htool .ac{display:flex;gap:5px;margin-left:auto}#htool .ac button{background:var(--panel);min-height:40px}#htool .ac .r{background:var(--red);color:#fff}
@@ -258,9 +258,9 @@ dialog[open]>.pg{min-height:0}.vb{display:flex;gap:8px;margin-bottom:9px}.vb .se
 <dialog id="han" aria-label="Ангар">
 <div class="bar" tabindex="-1" autofocus><input id="hname" aria-label="Назва ракети" maxlength="24"><button id="hundo" aria-label="Скасувати крок">↶</button><button class="x" id="hanx" aria-label="Закрити">×</button></div>
 <div id="hstat"></div><div><div id="hjob" hidden></div><p id="hmsg" role="status"></p><div id="hgd" role="status" hidden></div></div>
-<div id="hall"><svg id="field" aria-label="Ракета в ангарі. Тягніть деталі, зводьте пальці для масштабу"></svg><div id="hmk"></div><div id="hside"><button id="hfit" aria-label="Показати всю ракету">⤢</button><button id="hhow">Як будувати</button><button id="heng">Інженер</button><button id="hsp">Паспорт</button></div><div id="htrash" hidden>Відпустіть тут, щоб прибрати деталь</div></div>
+<div id="hall"><svg id="field" aria-label="Ракета в ангарі. Тягніть деталі, зводьте пальці для масштабу"></svg><div id="hmk"></div><div id="hside"><button id="hfit" aria-label="Розгорнути ракету на весь екран" aria-pressed="false">⤢</button><button id="hhow">Як будувати</button><button id="heng">Інженер</button><button id="hsp">Паспорт</button></div><div id="htrash" hidden>Відпустіть тут, щоб прибрати деталь</div></div>
 <div id="htool" hidden></div>
-<div><div id="hcats"></div><div id="hpal"></div></div>
+<div id="hshelf"><div id="hcats"></div><div id="hpal"></div></div>
 <div id="hbot"><select id="hq" aria-label="Матеріали"><option value="cheap">Дешеві</option><option value="std">Звичайні</option><option value="prem">Титан і карбон</option></select><select id="hret" aria-label="Повернення ступеня"><option value="sea">Сідати: море</option><option value="pad">Сідати: майданчик</option><option value="tower">Сідати: вежа</option><option value="none">Не повертати</option></select><button id="hgo" class="go">На старт</button></div>
 <div id="hgh" hidden></div>
 </dialog>
@@ -362,6 +362,7 @@ dialog[open]{max-height:calc(100% - 14px - env(safe-area-inset-top) - env(safe-a
 <script src="wreck.js"></script>
 <script src="blast.js"></script>
 <script src="jet.js"></script>
+<script src="pad.js"></script>
 <script src="scene.js"></script>
 <script src="ops.js"></script>
 <script src="how.js"></script>
@@ -379,5 +380,5 @@ dialog[open]{max-height:calc(100% - 14px - env(safe-area-inset-top) - env(safe-a
 <script src="net.js"></script>
 <script src="app.js"></script>
 <script src="pick.js"></script>
-<script>window.VER="26.12.2026 10:41";if("serviceWorker" in navigator)addEventListener("load",()=>{const n=navigator.serviceWorker,had=!!n.controller;n.addEventListener("controllerchange",()=>{if(had&&window.Upd)Upd.ready()});n.register("sw.js",{updateViaCache:"none"}).then(r=>{let t=Date.now();const u=()=>{if(!document.hidden&&Date.now()-t>20000){t=Date.now();r.update().catch(()=>{})}};addEventListener("visibilitychange",u);addEventListener("pageshow",u);addEventListener("online",u);setInterval(u,900000)}).catch(()=>{})});</script>
+<script>window.VER="26.12.2026 11:29";if("serviceWorker" in navigator)addEventListener("load",()=>{const n=navigator.serviceWorker,had=!!n.controller;n.addEventListener("controllerchange",()=>{if(had&&window.Upd)Upd.ready()});n.register("sw.js",{updateViaCache:"none"}).then(r=>{let t=Date.now();const u=()=>{if(!document.hidden&&Date.now()-t>20000){t=Date.now();r.update().catch(()=>{})}};addEventListener("visibilitychange",u);addEventListener("pageshow",u);addEventListener("online",u);setInterval(u,900000)}).catch(()=>{})});</script>
 </body></html>

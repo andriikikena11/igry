@@ -33,7 +33,7 @@ const Jet = (() => {
   }
   // s — апарат, F — площина ґрунту, h — висота зрізу сопла, L — довжина факела
   function frame(s, c, o) {
-    if (!near) return; const dt = o.dt, b = Space.B[s.body]; let F = o.F; if (!F && b.id === 'earth') { const u = unit(s.r), e = unit(cross([0, 1, 0], u)); F = { up: u, r: mul(u, b.R), east: e, south: cross(e, u) }; } T0 = (T0 + Math.min(.1, o.rdt)) % 1000; sheet.visible = false; tm.visible = false; on = 0; if (!F || b.gas) return trail(s, c, b, o); const x = Sim.cur(s), fire = s.phase === 'fly' && Sim.burning(s) && x;
+    if (!near) return; const dt = o.dt, b = Space.B[s.body]; let F = o.F; if (!F && b.id === 'earth') { const u = unit(s.r), e = unit(cross([0, 1, 0], u)); F = { up: u, r: mul(u, b.R), east: e, south: cross(e, u) }; } T0 = (T0 + Math.min(.1, o.rdt)) % 1000; sheet.visible = false; tm.visible = false; on = 0; if (!F || b.gas) return trail(s, c, b, o); const x = Sim.cur(s), fire = (s.phase === 'fly' && Sim.burning(s) || s.phase === 'pad' && o.ign) && x;
     const _ = Blast.at(s, WS = s), rel = add(s.r, F.r, -1), h = Math.max(0, dot(rel, F.up) - (o.lift || 0) * 0), dn = mul(s.nose, -1), cs = -dot(dn, F.up); let P = null;
     if (fire && cs > .25) { const D = h / cs, T = Sim.power(s, Sim.press(b, h)).T, kk = clamp(Math.sqrt(T / 8e6), .12, 3), pr = Sim.press(b, h), reach = b.atm ? 38 + 88 * kk : 34 + 40 * kk; if (D < reach) P = { D, T, kk, pr, k: Math.pow(1 - D / reach, .7), I: add(add(s.r, dn, D), F.up, .4) }; }
     const E = unit(F.east), S = unit(F.south), air = Sim.airVel(b, s.r), tk = x && (x.vis || []).find(v => v.k === 'tank'), sol0 = x && (x.b && x.b.solid || (x.vis || []).some(v => v.k === 'solid'));

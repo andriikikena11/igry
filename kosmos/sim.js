@@ -60,7 +60,7 @@ const Sim = (() => {
   const eng = (x, p, k) => Math.max(0, k * (x.vac - (x.vac - x.sl) * p));
   // Тяга й витрата палива
   function power(s, p) {
-    const x = cur(s); if (!x || s.phase !== 'fly' || s.t < s.sepAt || s.throttle <= 0) return { T: 0, f: 0, fb: 0 };
+    const x = cur(s); if (!x || s.phase !== 'fly' && !(s.ign && s.phase === 'pad') || s.t < s.sepAt || s.throttle <= 0) return { T: 0, f: 0, fb: 0 };
     let T = 0, f = 0, fb = 0; const k = x.b ? (x.b.solid || x.full ? 1 : .55) * s.throttle : s.throttle;
     if (x.prop > 0) { T += eng(x, p, k); f = k * x.vac / (x.isp * G0); }
     if (x.b && x.b.prop > 0) { const kb = x.b.solid ? 1 : s.throttle; T += eng(x.b, p, kb) * x.b.n; fb = kb * x.b.vac / (x.b.isp * G0); }
@@ -86,7 +86,7 @@ const Sim = (() => {
   const once = (s, k) => s.seen[k] ? false : (s.seen[k] = true);
 
   function launch(s) {
-    if (s.phase === 'pad') { s.phase = 'fly'; s.met = 0; if (s.throttle < .8) s.throttle = 1; say(s, 'Відрив від стола', 'lift'); }
+    if (s.phase === 'pad') { s.phase = 'fly'; s.hold = 0; s.met = 0; if (s.throttle < .8) s.throttle = 1; say(s, 'Відрив від стола', 'lift'); }
     else if (s.phase === 'landed') { if (s.pay && s.pay.id === 'lmA' && s.stages[s.si + 1]) { s.si++; say(s, 'Посадковий ступінь лишився на поверхні', 'sep'); } const b = B[s.body], f = siteFrame(b, s.site, s.t); s.phase = 'fly'; s.liftAt = s.met; s.n = unit(add(cross(f.up, f.east), f.up, 0)); s.nose = f.up; s.angle = s.cmd = 90; s.mode = 'manual'; s.throttle = 1; s.target = s.pay && s.pay.id === 'lmA' ? 20 : b.low / 1000; s.auto = true; s.nav = null; s.chute = false; s.cut = 0; s.r = mul(unit(s.r), b.R + 1); say(s, 'Зліт: ' + b.name, 'lift'); }
   }
   // Відділення відпрацьованого; повертає true, якщо щось відділено
@@ -102,11 +102,14 @@ const Sim = (() => {
   function joint(s, x) { if (x.pay || s.pay && s.pay.piggy && s.si >= s.stages.length) return 0; const y = s.stages[s.si], e = y && !y.pay && (y.vis || []).find(v => v.k === 'eng'), p = (x.vis || []).find(v => v.k === 'sep'); return Math.max(0, (x.len || 0) - (p && e ? Math.min(e.len, p.len * .96) : 0)); }
   // Де висить бічний блок: ті самі місця, що й у моделі
   function sideAt(s, x, dia, j, n) { const a = j / n * 2 * Math.PI + (n > 2 ? Math.PI / n : 0), d = s.nose; let X = cross(d, s.n); X = len(X) < 1e-3 ? unit(cross(d, [0, 1, 0])) : unit(X); const u = add(mul(X, Math.cos(a)), cross(X, d), Math.sin(a)); return { u, o: mul(u, (dia + x.dia) / 2 + .15) }; }
+  function freeStage(s, x) { const q = { kind: 'ship', up: 1, padSite: s.padSite, site: s.site, towerX: 0, name: s.name, co: s.co, rsig: s.rsig, body: s.body, t: s.t, met: s.met, phase: 'fly', r: s.r.slice(), v: add(s.v, s.nose, -.9), n: s.n, nose: s.nose.slice(), stages: [Object.assign({}, x, { b: null, reserve: 0 })], si: 0, pay: null, fair: null, hasFair: false, copies: 1, sepAt: s.t, throttle: 0, angle: s.angle, cmd: s.angle, mode: 'manual', auto: false, nav: null, gload: 0, q: 0, maxQ: 0, heat: 0, wnd: null, soot: 0, events: [], seen: Object.assign({}, s.seen), target: s.target, ret: 'none', liftT: s.liftT, crew: 0 }; assign(q, { ret: 'none', fins: 0, padSite: s.padSite }); spawned.push(q); }
   function drop(s, x, n, m, kind) {
-    const alt = len(s.r) - B[s.body].R, back = x.back && x.prop > 0 && s.body === 'earth' && alt < 200e3 && len(airspeed(s)) < 4500 && s.kind === 'ship', ctl = !back && kind === 'sep' && !s.nosp && !x.pay && s.kind === 'ship' && !s.up && s.body === 'earth' && alt > 100e3 && !!(cur(s) && cur(s).pay) && x.vac > 0;
+    // Прогноз летить на копії: копія нічого не залишає у світі гри
+    if (s.ghost || s.hand) return say(s, m, kind);
+    const alt = len(s.r) - B[s.body].R, back = x.back && x.prop > 0 && s.body === 'earth' && alt < 200e3 && len(airspeed(s)) < 4500 && s.kind === 'ship', ctl = !back && kind === 'sep' && !s.nosp && !x.pay && s.kind === 'ship' && !s.up && s.body === 'earth' && alt > 100e3 && !!(cur(s) ? cur(s).pay : s.pay && s.pay.id) && x.vac > 0;
     say(s, m, kind, { n, ctl, back: back || ctl, up: kind === 'sep' ? joint(s, x) : 0, cd: kind === 'bsep' ? cur(s).dia : 0, st: { y: x.y || 0, dia: x.dia, len: x.len, vis: x.vis, eng: x.eng, n: x.en || x.n, solid: x.solid, land: x.land, shield: x.shield } });
     // Верхній ступінь після відходу корабля лишається керованим: його треба звести з орбіти
-    if (ctl) { const q = { kind: 'ship', up: 1, padSite: s.padSite, site: s.site, towerX: 0, name: s.name, co: s.co, rsig: s.rsig, body: s.body, t: s.t, met: s.met, phase: 'fly', r: s.r.slice(), v: add(s.v, s.nose, -.9), n: s.n, nose: s.nose.slice(), stages: [Object.assign({}, x, { b: null, reserve: 0 })], si: 0, pay: null, fair: null, hasFair: false, copies: 1, sepAt: s.t, throttle: 0, angle: s.angle, cmd: s.angle, mode: 'manual', auto: false, nav: null, gload: 0, q: 0, maxQ: 0, heat: 0, wnd: null, soot: 0, events: [], seen: Object.assign({}, s.seen), target: s.target, ret: 'none', liftT: s.liftT, crew: 0 }; assign(q, { ret: 'none', fins: 0, padSite: s.padSite }); spawned.push(q); }
+    if (ctl) freeStage(s, x);
     if (back && (x.back || x.back === undefined)) { const q = { kind: 'booster', fins: x.fins, padSite: s.padSite, towerX: 0, name: n > 1 ? 'Бічні блоки' : 'Перший ступінь', body: 'earth', t: s.t, met: s.met, phase: 'fly', r: s.r.slice(), v: add(s.v, s.nose, -4), n: s.n, nose: s.nose.slice(), stages: [Object.assign({}, x, { land: true, reserve: 0 })], si: 0, pay: null, fair: null, hasFair: false, copies: n, value: x.cost * n, sepAt: s.t + 3, throttle: 0, angle: s.angle, cmd: s.cmd, mode: 'manual', auto: true, nav: null, gload: 0, q: 0, maxQ: 0, heat: 0, wnd: s.wnd, soot: s.soot0 || 0, blk: s.blk && s.blk[n > 1 ? 'side' : 'core'], events: [], seen: {}, bs: 'coast', target: 0, ret: s.ret, sideN: kind === 'bsep' ? n : 0 }; assign(q, { ret: s.ret, fins: x.fins, padSite: s.padSite }); if (kind === 'bsep') { const y = sideAt(s, x, cur(s).dia, 0, n); q.r = add(add(q.r, y.o), s.nose, x.y || 0); q.v = add(q.v, y.u, 3); } spawned.push(q); }
   }
   const takeSpawned = () => spawned.splice(0);
@@ -393,7 +396,7 @@ const Sim = (() => {
       }
       if (nv.st === 'deorbit') { const r = len(s.r), V = o.closed && o.e < .02 || Math.abs(dot(unit(s.r), unit(s.v))) < .02 ? mul(horiz(s), speedAt(b.mu, r, (r + nv.rp) / 2)) : trimV(s, nv.rp); if (steer(s, V, dt)) { nv.st = 'fall'; say(s, 'Сходимо з орбіти'); } return { burn: true }; }
       if (nv.st === 'fall') {
-        if (b.atm) { while (s.pay && s.pay.shield && s.si < s.stages.length && !cur(s).pay && !(cur(s).land && cur(s).shield && cur(s).isp * G0 * Math.log(mass(s) / (mass(s) - cur(s).prop)) > (b.g > 8 ? 550 : 900))) { const x = s.stages[s.si]; s.si++; say(s, 'Приладовий відсік відділено', 'sep', { n: 1, up: joint(s, x), st: { y: x.y || 0, dia: x.dia, len: x.len, vis: x.vis, eng: x.eng, n: x.n, land: x.land } }); s.r = add(s.r, s.nose, joint(s, x)); } nv.st = 'entry'; return {}; }
+        if (b.atm) { while (s.pay && s.pay.shield && s.si < s.stages.length && !cur(s).pay && !(cur(s).land && cur(s).shield && cur(s).isp * G0 * Math.log(mass(s) / (mass(s) - cur(s).prop)) > (b.g > 8 ? 550 : 900))) { const x = s.stages[s.si], ctl = s.body === 'earth' && s.kind === 'ship' && !s.up && x.vac > 0 && s.si === s.stages.length - 1 && len(s.r) - b.R > 90e3; s.si++; if (ctl && !s.ghost && !s.hand) freeStage(s, x); say(s, ctl ? 'Ступінь відділено, далі капсула летить сама' : 'Приладовий відсік відділено', 'sep', { n: 1, ctl, back: ctl, up: joint(s, x), st: { y: x.y || 0, dia: x.dia, len: x.len, vis: x.vis, eng: x.eng, n: x.n, land: x.land } }); s.r = add(s.r, s.nose, joint(s, x)); } nv.st = 'entry'; return {}; }
         if (!o.closed || o.toPe < o.toAp) { const vh = len(airspeed(s)), lead = 0; if (o.toPe > .3 && alt > nv.rp - b.R + 5) return { until: s.t + Math.max(.2, o.toPe) }; } nv.st = 'brake'; s.bs = ''; s.nose = unit(mul(airspeed(s), -1)); say(s, 'Гальмування перед посадкою');
       }
       if (nv.st === 'brake') {
@@ -510,7 +513,7 @@ const Sim = (() => {
     if (T.L.some(h => h.b > (al ? 38 : 70))) shatter(s, tl ? 'Плазма пропалила корпус там, де бракувало плитки' : 'Плазма пропалила корпус крізь тріщину в щиті');
   }
   function warm(s, dt) { // температура навітряного й підвітряного боку, К
-    if (!s.cap && s.pay && /^(dragonc?|vostok|gemini|soyuz|shenzhou|apollo|orion)$/.test((Parts.CAT[s.pay.id] || {}).look || '') &&  s.kind === 'ship' && s.si >= s.stages.length - 1 && s.met > 900 && dot(s.r, s.v) < 0 && s.heat > 2e4) { s.cap = 1; say(s, 'Лишилася капсула: службовий відсік згорить окремо', 'sep'); }
+    if (!s.cap && s.pay && /^(dragonc?|vostok|gemini|soyuz|shenzhou|apollo|orion|crew|starliner)$/.test((Parts.CAT[s.pay.id] || {}).look || '') &&  s.kind === 'ship' && s.si >= s.stages.length - 1 && s.met > 900 && dot(s.r, s.v) < 0 && s.heat > 2e4) { s.cap = 1; say(s, 'Лишилася капсула: службовий відсік згорить окремо', 'sep'); }
     if (s.Tw === undefined) s.Tw = s.Tl = 290; const w = wall(s), x = cur(s), Rn = clamp(Math.max(x && !x.pay ? x.dia : 0, s.pay && s.pay.dia || 0, 1) * (w.k === 'abl' ? 1 : .5), .5, 5), q = (s.heat || 0) / Math.sqrt(Rn), T0 = 230, h = Math.min(dt, .25);
     const f = (T, q, C) => clamp(T + (q - w.e * SB * (T ** 4 - T0 ** 4)) / (C + 4 * w.e * SB * T ** 3 * h) * h, 60, w.k === 'abl' ? 3300 : 4000); s.Tw = f(s.Tw, q, w.C); s.Tl = f(s.Tl, q * (s.mode === 'tumble' ? .3 : .035), 9000); if (s.Tw > (w.k === 'al' ? 480 : 700)) s.char = Math.min(1, (s.char || 0) + dt * (w.k === 'al' ? (s.Tw - 480) / 1.2e4 : (s.Tw - 700) / 9e4)); s.wk = w.k; s.wm = w.m; s.Tx = Math.max(s.Tx || 0, s.Tw); s.Ty = Math.max(s.Ty || 0, s.Tl);
     if (q > 2e3) { const va = airspeed(s), u = unit(va), X = unit(cross(s.nose, s.n)), Z = cross(X, s.nose), L = [dot(u, X), dot(u, s.nose), dot(u, Z)], k = Math.min(1, dt * q / 4e6), o = s.cd || L; s.cd = s.mode === 'tumble' ? mul(o, 1 - k * .5) : add(mul(o, 1 - k), L, k); } tiles(s, w, q, dt); return w;
@@ -639,7 +642,8 @@ const Sim = (() => {
       if (s.phase === 'end') { s.t = end; break; }
       if (s.phase === 'docked') { s.t = end; s.met += end - t0; dockPose(s, 0, 0, 0); break; }
       if (s.dk) { const h = Math.min(end - s.t, .1); dockStep(s, h); s.t += h; s.met += h; if (s.dk) dockPose(s, s.dk.x, s.dk.y, s.dk.z); it--; continue; }
-      if (s.phase === 'pad' || s.phase === 'landed') { s.t = end; if (s.phase === 'landed') s.met += end - t0; const f = siteFrame(b, s.site, s.t); s.r = s.hold ? add(f.r, f.up, s.hold) : f.r; s.v = airVel(b, f.r); s.nose = f.up; if (s.phase === 'pad') { const a = s.azimuth * DEG; s.n = unit(cross(f.up, add(mul(f.east, Math.sin(a)), f.south, -Math.cos(a)))); } break; }
+      if (s.phase === 'pad' || s.phase === 'landed') { s.t = end; if (s.phase === 'landed') s.met += end - t0; if (s.phase === 'landed' && s.how === 'tower' && s.tgt) { const k = Math.min(1, (end - t0) * 1.4); s.site = unit(add(mul(s.site, 1 - k), s.tgt, k)); } // руки вежі підтягують ступінь на вісь стола
+      const f = siteFrame(b, s.site, s.t); s.r = s.hold ? add(f.r, f.up, s.hold) : f.r; s.v = airVel(b, f.r); s.nose = f.up; if (s.phase === 'pad') { const a = s.azimuth * DEG; s.n = unit(cross(f.up, add(mul(f.east, Math.sin(a)), f.south, -Math.cos(a)))); } break; }
       if (s.bk) { rk(s, Math.min(end - s.t, len(s.r) - b.R < 2e3 || s.bk.t < 3 ? .05 : .12)); continue; }
       const left = end - s.t, alt = len(s.r) - b.R, low = b.atm ? alt < b.atm.top : alt < 0;
       let N = {}; if (s.nav) { N = navTick(s, Math.min(left, low || s.nav.st === 'brake' || s.nav.st === 'term' ? .05 : .2)); if (s.phase !== 'fly') continue; }
