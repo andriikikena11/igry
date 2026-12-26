@@ -31,6 +31,9 @@ const Sim = (() => {
     return tab(AIR, h / 1000);
   }
   const press = (b, alt) => b.id === 'earth' ? alt > 12e4 ? 0 : tab(PRS, Math.max(0, alt) / 1000) : ATM[b.id] ? tab(ATM[b.id].p, Math.max(0, alt) / 1000) : b.atm ? b.atm.p0 * Math.exp(-Math.max(0, alt) / b.atm.H) : 0;
+  // Форма носа міняє хвильовий опір біля швидкості звуку й вище: гострий довгий ніс дешевший, тупий торець найдорожчий (довжина носа поділена на діаметр)
+  function noseK(s) { const P = s.pay || {}, x = cur(s), d = x ? x.dia : 3; let f = s.kind === 'booster' ? .3 : s.hasFair && s.fair ? s.fair.len * .42 / s.fair.dia : /^(ssnose|tknose)$/.test(P.id) ? 1.9 : P.id === 'dpnose' ? 1 : P.crew ? 1.1 : P.id ? .5 : .35; const wide = s.hasFair && s.fair && s.fair.dia > d * 1.15 ? 1.08 : 1; return clamp(1.42 - .4 * f, .72, 1.3) * wide; }
+  const cdn = (m, k) => { const c = cd(m); return m < .7 ? c : .24 + (c - .24) * (1 + (k - 1) * Math.min(1, (m - .7) / .2)); };
   function cd(m) { return m < .7 ? .3 : m < 1.15 ? .3 + (m - .7) / .45 * .28 : .24 + .34 * Math.exp(-(m - 1.15) / 1.4); }
 
   // Обертання поверхні: кут, базис та швидкість повітря
@@ -73,7 +76,7 @@ const Sim = (() => {
   function frame(s) { const up = unit(s.r), h = unit(cross(s.n, up)); return { up, h }; }
   const dir = s => s.nose;
   // Погода дня: приземний вітер і струменева течія на 11 км. Однакова для тієї самої дати й місця
-  function weather(t, lat = 28) { const d = Math.floor(t / 86400), h = k => { const q = Math.sin(d * 12.9898 + Math.round(lat) * 4.1 + k * 78.233) * 43758.5453; return q - Math.floor(q); }; return { v: Math.round(6.6 * Math.sqrt(-Math.log(1 - h(1) * .9999)) * 10) / 10, a: h(2) * 6.283, j: Math.round(12 + 30 * h(3) + 28 * h(4) * Math.min(1, Math.abs(lat) / 35)) }; }
+  function weather(t, lat = 28) { const d = Math.floor(t / 86400), h = k => { const q = Math.sin(d * 12.9898 + Math.round(lat) * 4.1 + k * 78.233) * 43758.5453; return q - Math.floor(q); }; return { h: Math.round((.5 + .4 * h(5)) * 100) / 100, v: Math.round(6.6 * Math.sqrt(-Math.log(1 - h(1) * .9999)) * 10) / 10, a: h(2) * 6.283, j: Math.round(12 + 30 * h(3) + 28 * h(4) * Math.min(1, Math.abs(lat) / 35)) }; }
   const WMAX = 13.4, JMAX = 56, wprof = (w, h) => h < 0 ? w.v : h < 11e3 ? w.v + (w.j - w.v) * Math.pow(h / 11e3, 1.2) : h < 20e3 ? w.j + (6 - w.j) * (h - 11e3) / 9e3 : h < 35e3 ? 6 * (1 - (h - 20e3) / 15e3) : 0;
   function wind(s, r) { const w = s.wnd; if (!w || s.body !== 'earth') return null; const v = wprof(w, len(r) - B.earth.R); if (v < .05) return null; const u = unit(r), e = unit(cross([0, 1, 0], u)); return add(mul(e, Math.cos(w.a) * v), cross(e, u), Math.sin(w.a) * v); }
   function airspeed(s) { return add(s.v, airVel(B[s.body], s.r), -1); } // відносно ґрунту; вітер додається в розрахунку опору
@@ -595,12 +598,12 @@ const Sim = (() => {
     s.angle = angleOf(s, s.nose); if (s.mode !== 'manual') s.cmd = s.angle;
     const x = cur(s), P0 = power(s, press(b, alt0)), m0 = mass(s), u = s.nose, dia = Math.max(x ? x.dia : 0, s.hasFair ? s.fair.dia : 0, s.pay && s.pay.crew ? 4.6 : s.pay && s.pay.shield ? 4.2 : 1.5), L = s.stages.slice(s.si).reduce((a, y) => a + y.len, 4), A = Math.PI * dia * dia / 4;
     const flow = P0.f + P0.fb * (x && x.b ? x.b.n : 0), k = P0.T > 0; let drag0 = 0; const snd = sound(b, alt0);
-    const acc = (r, v, tt) => {
+    const nk = b.atm && alt0 < 9e4 ? noseK(s) : 1; const acc = (r, v, tt) => {
       const rm = len(r), alt = rm - b.R, m = m0 - flow * tt; let a = mul(r, -b.mu / (rm * rm * rm));
       if (k) a = add(a, u, power(s, press(b, alt)).T / m);
       if (glide) a = add(a, glide); const d = rho(b, alt); if (d > 0) {
         const wv = s.wnd && wind(s, r), va0 = add(v, airVel(b, r), -1), va = wv ? add(va0, wv, -1) : va0, sp = wing ? 0 : len(va), c = sp > 1 ? dot(va, u) / sp : 1, s2 = Math.max(0, 1 - c * c);
-        const D = .5 * d * sp * ((c < -.5 ? 1.25 : cd(sp / snd)) * A * (x && x.b ? 1.8 : 1) * Math.abs(c) + 1.1 * s2 * dia * L + (s.chute ? Math.min(s.pay.chute, 4 * G0 * m / Math.max(1, .5 * d * sp * sp)) : 0)); a = add(a, va, -D / m);
+        const D = .5 * d * sp * ((c < -.5 ? 1.25 : cdn(sp / snd, nk)) * A * (x && x.b ? 1.8 : 1) * Math.abs(c) + 1.1 * s2 * dia * L + (s.chute ? Math.min(s.pay.chute, 4 * G0 * m / Math.max(1, .5 * d * sp * sp)) : 0)); a = add(a, va, -D / m);
         if (!tt) { drag0 = D * sp / m; s.q = .5 * d * sp * sp; s.bend = s.q * Math.sqrt(s2); s.heat = (KQ[b.id] || 1.74e-4) * Math.sqrt(d) * sp ** 3; }
       } else if (!tt) s.q = s.heat = s.bend = 0;
       return a;
