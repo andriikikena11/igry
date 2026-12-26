@@ -46,7 +46,7 @@ const Ops = (() => {
     },
     // Танкери: кожен стартує із Землі, стикується й віддає паливо. Рівень у баках обох кораблів видно на розрізі
     fuel(s, done, F) {
-      const T = Sim.tanks(s), p0 = T.map(x => x.prop), need = Sim.thirst(s), n = F.n, x0 = T[0], src = A.scene.craftOf(s); o.n = n; o.left = n; o.tcap = F.cap || Sim.TANKER; o.where = F.site || ''; o.dep = F.dep; o.title = 'Дозаправка на орбіті'; o.k0 = p0.reduce((a, v) => a + v, 0) / 1e3; o.cap = o.k0 + need; o.lv = o.k0; o.tk = 1; o.view = 0; o.g = new THREE.Group(); o.root = 'craft';
+      const T = Sim.tanks(s), p0 = T.map(x => x.prop), need0 = Sim.thirst(s), need = Math.min(need0, F.max || 1e9), fr = need / Math.max(.001, need0), n = F.n, x0 = T[0], src = A.scene.craftOf(s); o.n = n; o.left = n; o.tcap = F.cap || Sim.TANKER; o.where = F.site || ''; o.dep = F.dep; o.title = 'Дозаправка на орбіті'; o.k0 = p0.reduce((a, v) => a + v, 0) / 1e3; o.cap = o.k0 + need0; o.lv = o.k0; o.tk = 1; o.view = 0; o.g = new THREE.Group(); o.root = 'craft';
       const G = new THREE.Group(); src.stages.concat(src.pay && src.pay.bay ? [src.pay] : []).forEach(m => { if (!m.clone || m.flame && !m.children) return; const c = m.clone(true); G.add(c); }); G.traverse(m => { if (m.material && m.material.uniforms) m.visible = false; }); const H = src.pay ? src.pay.position.y : src.h; if (!(src.pay && src.pay.bay)) { const c = Model.craft({ id: 'ssnose', look: 'ssnose', dia: x0.dia, kind: 'pay' }); c.position.y = H; G.add(c); } G.rotation.y = Math.PI; o.g.add(G); G.visible = false;
       const at = d => { G.visible = true; G.position.set(x0.dia * 1.12 + d, 0, 0); }; let i = -1;
       o.S = [
@@ -54,7 +54,7 @@ const Ops = (() => {
         { n: 'Зближення', b: 'Підвести танкер', d: 'Танкер вийшов на ту саму орбіту. Підводимо його борт до борту.', t: 5, run: k => at(60 * (1 - ease(k))), end: () => A.fx('dock') },
         { n: 'Паливо', b: 'Почати перекачування', d: 'Двигунці легко розганяють обидва кораблі, щоб паливо осіло й потекло до насоса.', t: n === 1 ? 7 : Math.min(48, 5 + n * 4.5), run: k => {
           const q = Math.min(n - 1e-6, k * n), j = Math.floor(q), f = q - j, go = n === 1 ? f : Math.min(1, Math.max(0, j ? (f - .5) / .36 : f / .84)); if (j !== i) { if (i >= 0) { Sim.advance(s, 6 * 86400); A.fx('go'); } i = j; }
-          o.lp = j && f < .34 ? f / .34 : 0; at(j && f < .5 ? 60 * (1 - ease(Math.max(0, f - .34) / .16)) : j < n - 1 && f > .88 ? 60 * ease((f - .88) / .12) : 0); if (o.lp) G.visible = false; const done1 = (j + go) / n; o.tk = 1 - go; T.forEach((x, z) => { x.prop = p0[z] + (x.cap - p0[z]) * done1; }); o.lv = o.k0 + need * done1; o.left = n - j - (go >= 1 ? 1 : 0); if (k >= 1) { o.tk = 0; o.lv = o.cap; } } },
+          o.lp = j && f < .34 ? f / .34 : 0; at(j && f < .5 ? 60 * (1 - ease(Math.max(0, f - .34) / .16)) : j < n - 1 && f > .88 ? 60 * ease((f - .88) / .12) : 0); if (o.lp) G.visible = false; const done1 = (j + go) / n; o.tk = 1 - go; T.forEach((x, z) => { x.prop = p0[z] + (x.cap - p0[z]) * done1 * fr; }); o.lv = o.k0 + need * done1; o.left = n - j - (go >= 1 ? 1 : 0); if (k >= 1) { o.tk = 0; o.lv = o.k0 + need; } } },
         { n: 'Відхід', b: 'Відвести танкер', d: F.dep ? 'Танкер повертається на свій склад.' : 'Порожній танкер повертається на Землю.', t: 3, run: k => at(60 * ease(k)), end: () => { s.keep = 0; G.visible = false; done(); } }
       ]; o.tick = () => fuelCut();
     },

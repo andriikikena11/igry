@@ -141,6 +141,7 @@ const Scene3D = (() => {
   const FCOL = { rp: [[1, .93, .72], [1, .4, .08]], ch4: [[.86, .88, 1], [.42, .36, .95]], lh: [[.95, .9, .95], [.72, .42, .5]], hy: [[1, .86, .7], [.85, .35, .2]], nh: [[.8, .85, 1], [.4, .45, .9]], sol: [[1, .97, .85], [1, .62, .25]] };
   // Блок ракети з тих самих деталей, що стоять в ангарі
   function stageMesh(x) {
+    if (x.xs || x.xl || x.xsm) return XShip.stage(x, makeFlame, FCOL);
     const g = new THREE.Group(), e = Parts.ENG[x.eng], vis = x.vis && x.vis.length ? x.vis : [{ k: 'tank', dia: x.dia, len: x.len, y: 0, f: e ? e.f : 'rp' }], core = vis.filter(v => !v.num); let fr = 0, fd = .5, nEng = 0, sol = 0, NP = null, nd = 0;
     core.forEach((v, i) => { if (v.k === 'sep' && x.pig) return; const nb = core[i - 1], up = core[i + 1], w = v.k === 'solid' ? Object.assign({}, v, { flat: !!(up || x.up) && !x.sideB }) : v, m = Model.part(w, { below: nb ? nb.d2 || nb.dia : 0, above: up ? up.dia : x.up || 0, cover: up ? 0 : x.cov || 0, blk: x.dia, cv: x.cvd }); m.position.y = v.y; g.add(m); if (v.k === 'solid') { fr = Math.max(fr, v.dia * .4); fd = v.dia * .4; nEng++; sol = 1; } if (v.k === 'eng') { const en = Parts.ENG[v.eng]; if (v.hid) g.hid = 1; fr = Math.max(fr, Math.sqrt(v.n) * en.d / 2 * .85, en.d / 2); fd = en.d / 2; nEng += v.n; if (!v.hid && v.n > 1) { NP = Model.layoutEng(v.n, en.d, Math.max((v.dia || x.dia) / 2, x.dia / 2), v.eng); nd = en.d; fr = Math.max(fr, Math.max(...NP.map(p => Math.hypot(...p))) + nd * .4); } } });
     for (const v of vis) if (v.num) for (let i = 0; i < v.num; i++) { const a = i / v.num * TAU + (v.k === 'fin' ? 0 : .785), H = new THREE.Group(); H.add(Model.side(v.k, v.r, v.len)); H.position.set(Math.cos(a) * v.r, v.k === 'fin' ? Math.max(0, v.y - 1) : v.y + (v.k === 'legs' ? .3 : 0), Math.sin(a) * v.r); H.rotation.y = -a; if (v.k === 'legs') H.leg = 1; g.add(H); }
@@ -155,7 +156,7 @@ const Scene3D = (() => {
   const fairMesh = (f, half) => Model.fair(f, half);
 
   // Модель апарата будується заново, щойно змінюється його склад
-  function craftKey(s) { const x = Sim.cur(s); return [s.uid, s.si, x && x.b ? x.b.n : 0, s.hasFair, s.pay ? s.pay.id : '', s.phase === 'pad', s.phase === 'landed', s.cap || 0, s.pay && s.pay.id && airP(s)].join(); }
+  function craftKey(s) { const x = Sim.cur(s); return [s.uid, s.si, x && x.b ? x.b.n : 0, x && x.xs ? x.xs.ld : x && x.xsm || 0, s.hasFair, s.pay ? s.pay.id : '', s.phase === 'pad', s.phase === 'landed', s.cap || 0, s.pay && s.pay.id && airP(s)].join(); }
   function buildCraft(s) {
     const g = new THREE.Group(); let y = 0; g.stages = [];
     for (let i = s.si; i < s.stages.length; i++) { const x = s.stages[i]; if (x.pay) continue; const nx = s.stages[i + 1], ne = nx && !nx.pay && (nx.vis || []).find(v => v.k === 'eng'), sp = (x.vis || []).find(v => v.k === 'sep'); { const nl = nx && !nx.pay ? ((nx.vis || []).find(v => !v.num && v.k === 'eng' && !v.hid) || {}).len || 0 : 0; x.cov = sp && nl ? Math.max(0, nl - Math.min(nl, sp.len * .96) - sp.len * .04) : 0; x.cvd = i > s.si; } x.up = nx && !nx.pay ? ((nx.vis || []).find(v => !v.num && v.k !== 'eng') || nx).dia : s.pay && s.pay.piggy ? (x.pig = 1, x.dia) : s.hasFair ? s.fair.dia : s.pay && s.pay.id ? s.pay.dia : sp ? sp.dia : 0; const m = stageMesh(x); m.position.y = y; g.add(m); g.stages.push(m);

@@ -222,7 +222,7 @@ const Sim = (() => {
   // ---- Поворот у просторі ----
   // Без тяги ракету повертають маленькі газові двигунці. Їхній запас скінченний: щоб почати й спинити обертання, треба щоразу викинути газ
   const RIM = 5 * DEG, capsule = s => !!(s.pay && (s.pay.crew || s.pay.shield) && (!cur(s) || cur(s).pay || s.si >= s.stages.length - 1 && !s.stages[s.si].isp));
-  function gas(s) { const h = cur(s) || s; if (h.rg === undefined) { const cap = cur(s) ? cur(s).pay ? cur(s).dry * .02 : h.dry * .025 : (s.pay ? s.pay.mass : 500) * .02; h.rgc = h.rg = clamp(cap, 5, 800); } return h; }
+  function gas(s) { const h = cur(s) || s; if (s.exp || s.xl) { h.rgc = h.rg = 900; return h; } if (h.rg === undefined) { const cap = cur(s) ? cur(s).pay ? cur(s).dry * .02 : h.dry * .025 : (s.pay ? s.pay.mass : 500) * .02; h.rgc = h.rg = clamp(cap, 5, 800); } return h; }
   const rcsIsp = s => cur(s) && !cur(s).pay ? 70 : 230, span = s => Math.max(3, s.stages.slice(s.si).reduce((q, y) => q + y.len, 0) + (s.hasFair ? s.fair.len : s.pay && s.pay.id ? s.pay.len || 3 : 0));
   const inertia = s => { const L = span(s), r = (cur(s) ? cur(s).dia : 3) / 2; return mass(s) * (L * L / 12 + r * r / 4); };
   const wheels = s => !!(s.pay && !s.pay.crew && ((s.pay.mods || []).includes('mGyr') || (s.stages[s.si] || {}).pay)); // гіродини: повільно, зате без газу
@@ -404,7 +404,7 @@ const Sim = (() => {
       }
       if (nv.st === 'deorbit') { const r = len(s.r), V = o.closed && o.e < .02 || Math.abs(dot(unit(s.r), unit(s.v))) < .02 ? mul(horiz(s), speedAt(b.mu, r, (r + nv.rp) / 2)) : trimV(s, nv.rp); if (steer(s, V, dt)) { nv.st = 'fall'; say(s, 'Сходимо з орбіти'); } return { burn: true }; }
       if (nv.st === 'fall') {
-        if (b.atm) { while (s.pay && s.pay.shield && s.si < s.stages.length && !cur(s).pay && !(cur(s).land && cur(s).shield && cur(s).isp * G0 * Math.log(mass(s) / (mass(s) - cur(s).prop)) > (b.g > 8 ? 550 : 900))) { const x = s.stages[s.si], ctl = s.body === 'earth' && s.kind === 'ship' && !s.up && x.vac > 0 && s.si === s.stages.length - 1 && len(s.r) - b.R > 90e3; s.si++; if (ctl && !s.ghost && !s.hand) freeStage(s, x); say(s, ctl ? 'Ступінь відділено, далі капсула летить сама' : 'Приладовий відсік відділено', 'sep', { n: 1, ctl, back: ctl, up: joint(s, x), st: { y: x.y || 0, dia: x.dia, len: x.len, vis: x.vis, eng: x.eng, n: x.n, land: x.land } }); s.r = add(s.r, s.nose, joint(s, x)); } nv.st = 'entry'; return {}; }
+        if (b.atm) { while (s.pay && s.pay.shield && s.si < s.stages.length && !cur(s).pay && !(cur(s).land && cur(s).shield && cur(s).isp * G0 * Math.log(mass(s) / (mass(s) - cur(s).prop)) > (b.g > 8 ? 550 : 900))) { const x = s.stages[s.si], ctl = s.body === 'earth' && s.kind === 'ship' && !s.up && !x.xsm && x.vac > 0 && s.si === s.stages.length - 1 && len(s.r) - b.R > 90e3; s.si++; if (ctl && !s.ghost && !s.hand) freeStage(s, x); say(s, ctl ? 'Ступінь відділено, далі капсула летить сама' : 'Приладовий відсік відділено', 'sep', { n: 1, ctl, back: ctl, up: joint(s, x), st: { y: x.y || 0, dia: x.dia, len: x.len, vis: x.vis, eng: x.eng, n: x.n, land: x.land } }); s.r = add(s.r, s.nose, joint(s, x)); } nv.st = 'entry'; return {}; }
         if (!o.closed || o.toPe < o.toAp) { const vh = len(airspeed(s)), lead = 0; if (o.toPe > .3 && alt > nv.rp - b.R + 5) return { until: s.t + Math.max(.2, o.toPe) }; } nv.st = 'brake'; s.bs = ''; s.nose = unit(mul(airspeed(s), -1)); say(s, 'Гальмування перед посадкою');
       }
       if (nv.st === 'brake') {
@@ -668,7 +668,7 @@ const Sim = (() => {
       if (s.mode === 'pro' || s.mode === 'ret') pivot(s, mul(unit(s.v), s.mode === 'pro' ? 1 : -1), h); else if (s.mode === 'manual') { const f = frame(s), c = s.cmd * DEG; pivot(s, add(mul(f.h, Math.cos(c)), f.up, Math.sin(c)), h); } s.angle = angleOf(s, s.nose);
       if (alt < 0 && !b.atm) { touchdown(s, len(airspeed(s))); continue; }
       if (len(s.r) >= b.soi && dot(s.r, s.v) > 0) { toBody(s, b.p); continue; }
-      let hit = 0; for (const k of b.kids) { const e = rel(k, s.t), d = add(s.r, e.r, -1), dv = add(s.v, e.v, -1); if (len(d) < B[k].soi && dot(d, dv) < 0) { toBody(s, k); hit = 1; break; } } if (hit) continue;
+      let hit = 0; for (const k of b.kids) { if (s.exp && b.id !== 'sun' && k !== s.exk) continue; const e = rel(k, s.t), d = add(s.r, e.r, -1), dv = add(s.v, e.v, -1); if (len(d) < B[k].soi && dot(d, dv) < 0) { toBody(s, k); hit = 1; break; } } if (hit) continue;
       if (b.id === 'sun') { if (alt < 3 * b.R) { finish(s, 'Сонце розплавило апарат'); break; } if (r > 122 * Space.AU && once(s, 'helio')) say(s, 'Геліопаузу пройдено: ви в міжзоряному просторі!', 'good', { stars: 1 }); }
       orbitCheck(s, b);
     }
