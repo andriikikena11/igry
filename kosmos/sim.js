@@ -103,8 +103,10 @@ const Sim = (() => {
   // Де висить бічний блок: ті самі місця, що й у моделі
   function sideAt(s, x, dia, j, n) { const a = j / n * 2 * Math.PI + (n > 2 ? Math.PI / n : 0), d = s.nose; let X = cross(d, s.n); X = len(X) < 1e-3 ? unit(cross(d, [0, 1, 0])) : unit(X); const u = add(mul(X, Math.cos(a)), cross(X, d), Math.sin(a)); return { u, o: mul(u, (dia + x.dia) / 2 + .15) }; }
   function drop(s, x, n, m, kind) {
-    const alt = len(s.r) - B[s.body].R, back = x.back && x.prop > 0 && s.body === 'earth' && alt < 200e3 && len(airspeed(s)) < 4500 && s.kind === 'ship';
-    say(s, m, kind, { n, back, up: kind === 'sep' ? joint(s, x) : 0, cd: kind === 'bsep' ? cur(s).dia : 0, st: { y: x.y || 0, dia: x.dia, len: x.len, vis: x.vis, eng: x.eng, n: x.en || x.n, solid: x.solid, land: x.land, shield: x.shield } });
+    const alt = len(s.r) - B[s.body].R, back = x.back && x.prop > 0 && s.body === 'earth' && alt < 200e3 && len(airspeed(s)) < 4500 && s.kind === 'ship', ctl = !back && kind === 'sep' && !s.nosp && !x.pay && s.kind === 'ship' && !s.up && s.body === 'earth' && alt > 100e3 && !!(cur(s) && cur(s).pay) && x.vac > 0;
+    say(s, m, kind, { n, ctl, back: back || ctl, up: kind === 'sep' ? joint(s, x) : 0, cd: kind === 'bsep' ? cur(s).dia : 0, st: { y: x.y || 0, dia: x.dia, len: x.len, vis: x.vis, eng: x.eng, n: x.en || x.n, solid: x.solid, land: x.land, shield: x.shield } });
+    // Верхній ступінь після відходу корабля лишається керованим: його треба звести з орбіти
+    if (ctl) { const q = { kind: 'ship', up: 1, padSite: s.padSite, site: s.site, towerX: 0, name: s.name, co: s.co, rsig: s.rsig, body: s.body, t: s.t, met: s.met, phase: 'fly', r: s.r.slice(), v: add(s.v, s.nose, -.9), n: s.n, nose: s.nose.slice(), stages: [Object.assign({}, x, { b: null, reserve: 0 })], si: 0, pay: null, fair: null, hasFair: false, copies: 1, sepAt: s.t, throttle: 0, angle: s.angle, cmd: s.angle, mode: 'manual', auto: false, nav: null, gload: 0, q: 0, maxQ: 0, heat: 0, wnd: null, soot: 0, events: [], seen: Object.assign({}, s.seen), target: s.target, ret: 'none', liftT: s.liftT, crew: 0 }; assign(q, { ret: 'none', fins: 0, padSite: s.padSite }); spawned.push(q); }
     if (back && (x.back || x.back === undefined)) { const q = { kind: 'booster', fins: x.fins, padSite: s.padSite, towerX: 0, name: n > 1 ? 'Бічні блоки' : 'Перший ступінь', body: 'earth', t: s.t, met: s.met, phase: 'fly', r: s.r.slice(), v: add(s.v, s.nose, -4), n: s.n, nose: s.nose.slice(), stages: [Object.assign({}, x, { land: true, reserve: 0 })], si: 0, pay: null, fair: null, hasFair: false, copies: n, value: x.cost * n, sepAt: s.t + 3, throttle: 0, angle: s.angle, cmd: s.cmd, mode: 'manual', auto: true, nav: null, gload: 0, q: 0, maxQ: 0, heat: 0, wnd: s.wnd, soot: s.soot0 || 0, blk: s.blk && s.blk[n > 1 ? 'side' : 'core'], events: [], seen: {}, bs: 'coast', target: 0, ret: s.ret, sideN: kind === 'bsep' ? n : 0 }; assign(q, { ret: s.ret, fins: x.fins, padSite: s.padSite }); if (kind === 'bsep') { const y = sideAt(s, x, cur(s).dia, 0, n); q.r = add(add(q.r, y.o), s.nose, x.y || 0); q.v = add(q.v, y.u, 3); } spawned.push(q); }
   }
   const takeSpawned = () => spawned.splice(0);
@@ -123,6 +125,8 @@ const Sim = (() => {
   function Sim_water(a, up, t) { const f = spaceToFixed(B.earth, up, t); return hooks.water(Math.asin(clamp(f[1], -1, 1)) / DEG, Math.atan2(-f[2], f[0]) / DEG) > .5; }
   const hooks = { water: () => 1, height: () => 8 };
   function touchdown(s, sp) {
+    // Під парашутом вітер лише зносить капсулу вбік: удар визначає швидкість зниження
+    if ((s.chute || s.cut) && s.r) { const va = airspeed(s), vk = -dot(va, unit(s.r)), hz = Math.sqrt(Math.max(0, dot(va, va) - vk * vk)); if (hz < 25) sp = Math.min(sp, Math.max(1, vk)); }
     const b = B[s.body], x = cur(s), legs = (x && x.land) || (s.pay && s.pay.legs && s.si >= s.stages.length), chuteOk = (s.chute || s.cut) && sp < 11;
     if (s.glide && s.pay && s.pay.wings) { const sk = -dot(airspeed(s), unit(s.r)); if (sk < 5) sp = Math.max(.5, sk); }
     if (sp > (chuteOk ? 11 : s.kind === 'booster' ? 9 : 6)) return finish(s, 'Удар об поверхню: ' + (sp > 1000 ? (sp / 1000).toFixed(1) + ' км/с' : Math.round(sp) + ' м/с'));
@@ -331,7 +335,7 @@ const Sim = (() => {
 
   // Повертає {burn, until}: чи треба дрібний крок і до якого моменту можна рухатися за Кеплером
   function navTick(s, dt) {
-    const nv = s.nav, b = B[s.body], o = orbit(s); if (noFuel(s) && nv.st !== 'coast' && nv.st !== 'entry' && nv.st !== 'term') { stopNav(s, 'Паливо скінчилося, маневр не завершено', 'warn'); return {}; }
+    const nv = s.nav, b = B[s.body], o = orbit(s); if (nv.do === 'land' && nv.st === 'deorbit' && b.atm && noFuel(s) && o.rp < b.R + b.entry + 15e3) nv.st = 'fall'; if (noFuel(s) && nv.st !== 'coast' && nv.st !== 'entry' && nv.st !== 'term') { stopNav(s, 'Паливо скінчилося, маневр не завершено', 'warn'); return {}; }
     if (nv.do === 'go') {
       if (nv.st === 'wait') { const t0 = nv.tb - burnTime(s, nv.dv) / 2; if (s.t < t0 - .01) return { until: t0 }; nv.st = 'burn'; nv.min = undefined; nv.from = s.body; }
       if (nv.st === 'burn') {
@@ -661,7 +665,7 @@ const Sim = (() => {
   // Вивести вантаж на поточній орбіті: повертає запис супутника
   function deploy(s, rel) {
     if (s.phase !== 'fly' || !s.pay || !s.pay.id || s.pay.crew || s.pay.legs || s.pay.broken || s.pay.emptied) return null; const o = orbit(s), b = B[s.body]; if (!o.closed || o.rp < b.R + (b.atm ? b.atm.top : 0) || o.ra > b.soi) return null;
-    const own = s.stages.some(x => x.pay), P = s.pay; if (own) { while (cur(s) && !cur(s).pay) separate(s); s.done = true; } s.hasFair = false;
+    const own = s.stages.some(x => x.pay), P = s.pay; if (own) { s.nosp = 1; while (cur(s) && !cur(s).pay) separate(s); s.nosp = 0; s.done = true; } s.hasFair = false;
     const q = { pay: P.id, name: P.n, look: P.look, count: P.count || 0, caps: P.caps, inc: P.inc || 0, mods: P.mods, items: P.items, body: s.body, r: s.r.slice(), v: s.v.slice(), t: s.t, sh: 1 }; { const R = rel || { d: 30 + s.stages.slice(s.si).reduce((a, x) => a + (x.len || 0), 0), v: .5 }; q.r = add(q.r, s.nose, R.d); q.v = add(q.v, s.nose, Math.max(.3, R.v)); }
     say(s, 'Виведено: ' + P.n + ', ' + km(o), 'good', { deploy: P.id, caps: P.caps, mass: P.total, count: P.count || 1, body: s.body, ap: o.ap, pe: o.pe, inc: o.inc }); if (P.id === 'ssnose') { Object.assign(q, { pay: 'starlink', name: 'Супутники зі Starship', look: 'starlink', count: 20, items: null }); s.events[s.events.length - 1].m = 'Виведено: ' + q.name + ', ' + km(o); P.emptied = 1; P.left = 0; P.door = 0; P.cargo = 0; } // ніс лишається на кораблі
     else if (!own) s.pay = null; else { const k = (P.items || []).filter(i => i.kind !== 'pay' || (Parts.CAT[i.id] || {}).eng); if (k.length && k.length < P.items.length) { q.items = P.items.slice(); P.items = k; } delete P.left; P.dep = 1; } return q;
