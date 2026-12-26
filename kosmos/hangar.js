@@ -48,7 +48,7 @@ const Hangar = (() => {
   const HELP = ['Δv: на скільки ракета може розігнатися. До орбіти треба 9,4 км/с, далі більше', 'Маса на старті разом із пальним. Пальне важить найбільше', 'Тяга/вага: менше 1 — не злетить, від 1,2 до 1,6 — добре', 'Надійність: шанс, що пуск пройде без аварії. Її піднімають випробування й інженери', 'Ціна одного пуску. Якщо ступінь повернеться, більшу частину його вартості повернуть'];
   function stat() {
     let S, v; try { S = Parts.stats(d); v = cb.verdict(d, S); } catch (e) { console.error(e); return; } const nf = cb.nf, c = S.c, rel = cb.rel(d);
-    $('hstat').innerHTML = [['Δv', nf(S.dv / 1000, 1) + ' км/с'], ['Маса', nf(S.mass / 1000, S.mass < 5e4 ? 1 : 0) + ' т'], ['Тяга/вага', nf(S.twr, 2)], ['Надійність', nf(rel * 100, 0) + '%'], ['Ціна', nf(c.cost, c.cost < 10 ? 1 : 0) + ' млн $']].map((x, i) => `<div data-h="${HELP[i]}"><span>${x[0]}</span><b>${x[1]}</b></div>`).join(''); $('hmsg').className = v[0]; $('hmsg').textContent = v[1]; $('hname').value = d.name; $('hq').value = d.q || 'std'; $('hret').value = d.ret || 'sea'; $('hundo').disabled = !undo.length;
+    $('hstat').innerHTML = [['Розгін Δv', nf(S.dv / 1000, 1) + ' км/с'], ['Маса', nf(S.mass / 1000, S.mass < 5e4 ? 1 : 0) + ' т'], ['Тяга/вага', nf(S.twr, 2)], ['Надійність', nf(rel * 100, 0) + '%'], ['Ціна', nf(c.cost, c.cost < 10 ? 1 : 0) + ' млн $']].map((x, i) => `<div data-h="${HELP[i]}"><span>${x[0]}</span><b>${x[1]}</b></div>`).join(''); $('hmsg').className = v[0]; $('hmsg').textContent = v[1]; $('hname').value = d.name; $('hq').value = d.q || 'std'; $('hret').value = d.ret || 'sea'; $('hundo').disabled = !undo.length;
   }
   // Полиця з деталями
   function shelf() {
