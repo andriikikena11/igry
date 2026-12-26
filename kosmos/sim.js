@@ -259,7 +259,9 @@ const Sim = (() => {
   // Прецесія орбіти через сплюснутість (J2)
   function prec(b, o) { return o.closed && o.pe > 0 && b.id !== 'sun' ? -1.5 * TAU / o.period * b.J2 * (b.R / (o.a * (1 - o.e * o.e))) ** 2 * Math.cos(o.inc * DEG) : 0; }
   const speedAt = (mu, r, a) => Math.sqrt(Math.max(0, mu * (2 / r - 1 / a)));
-  const capCost = (b, vi) => { const r = b.R + b.low; return Math.sqrt(vi * vi + 2 * b.mu / r) - Math.sqrt((b.gas ? 1.94 : 1) * b.mu / r); };
+  // Важкий корабель гальмує годинами, тож проходить далі від планети, ніж легкий зонд
+  const lowOf = (s, b) => s && s.exp ? b.gas ? b.R * 2.2 : Math.max(b.low, b.R * .12) : b.low;
+  const capCost = (b, vi, s) => { const r = b.R + lowOf(s, b); return Math.sqrt(vi * vi + 2 * b.mu / r) - Math.sqrt((b.gas ? 1.94 : 1) * b.mu / r); };
   function route(body, T) {
     if (T === 'stars') return body === 'sun' ? { k: 'stars', to: 'sun' } : B[body].p === 'sun' ? { k: 'stars', to: 'sun' } : { k: 'parent', to: B[body].p };
     if (T === body) return { k: 'here', to: T };
@@ -271,7 +273,8 @@ const Sim = (() => {
     return { k: 'parent', to: B[body].p };
   }
   // Пошук вікна: перебір дати старту й часу польоту, далі уточнення
-  function plan(s, T) {
+  // Q: {max — скільки м/с можна витратити на цей переліт разом із гальмуванням, vmax — швидкість біля цілі, яку зніме щит} — тоді шукаємо найшвидший шлях, а не найдешевший
+  function plan(s, T, Q) {
     const R0 = route(s.body, T), b = B[s.body], o = orbit(s), now = s.t, best = { cost: Infinity }, out = { k: R0.k, to: R0.to, T };
     if (R0.k === 'here') return null; if (!o.closed && R0.k !== 'child' && !(R0.k === 'stars' && s.body === 'sun')) return { err: 'Спершу вийдіть на орбіту: ' + b.name };
     const safe = b.R + (b.atm ? b.atm.top * .6 : 0), okDep = (r, v) => { if (dot(r, v) >= 0) return true; return orb(r, v, b.mu).rp > safe; };
@@ -279,26 +282,31 @@ const Sim = (() => {
     const lead = Math.min(900, o.closed ? o.period * .3 : 60) + 60;
     if (R0.k === 'child') {
       const C = B[R0.to], solar = s.body === 'sun', hoh = Math.PI * Math.sqrt(((len(s.r) + C.a) / 2) ** 3 / b.mu), per = o.closed ? o.period : 0;
-      const ev = (dt, tof) => { const q = st(dt), e = rel(C.id, now + dt + tof), l = lambert(q.r, e.r, tof, b.mu, s.n); if (!l || !okDep(q.r, l.v1)) return Infinity; const d = len(add(l.v1, q.v, -1)), vi = len(add(l.v2, e.v, -1)), c = d + capCost(C, vi); if (c < best.cost) Object.assign(best, { cost: c, dt, tof, dv: d, vi }); return c; };
+      const ev = (dt, tof) => { const q = st(dt), e = rel(C.id, now + dt + tof), l = lambert(q.r, e.r, tof, b.mu, s.n); if (!l || !okDep(q.r, l.v1)) return Infinity; const d = len(add(l.v1, q.v, -1)), vi = len(add(l.v2, e.v, -1)), c = d + capCost(C, vi, s); if (c < best.cost) Object.assign(best, { cost: c, dt, tof, dv: d, vi }); return c; };
       const W = solar ? Math.min(C.period, 3e8) : C.period, nk = solar ? 60 : 28, nj = solar ? 1 : 24;
       for (let k = 0; k < nk; k++) for (let j = 0; j < nj; j++) for (let i = 0; i < 9; i++) ev(lead + W * k / nk + per * j / nj, hoh * (.35 + i * .13));
       if (!isFinite(best.cost)) return { err: 'Траєкторію не знайдено' };
       let a = Math.max(per / 24, solar ? W / nk : 0), c = hoh * .1; for (let i = 0; i < 260; i++) { const g = Math.sin(i * 12.9898) * 43758.5453, h = Math.sin(i * 78.233) * 12543.1234; ev(Math.max(lead * .5, best.dt + a * ((g - Math.floor(g)) * 2 - 1)), Math.max(60, best.tof + c * ((h - Math.floor(h)) * 2 - 1))); if (i % 40 === 39) { a *= .5; c *= .5; } }
-      return Object.assign(out, { tb: now + best.dt, t1: now + best.dt + best.tof, tof: best.tof, dv: best.dv, cap: capCost(C, best.vi), vinfA: best.vi });
+      return Object.assign(out, { tb: now + best.dt, t1: now + best.dt + best.tof, tof: best.tof, dv: best.dv, cap: capCost(C, best.vi, s), vinfA: best.vi });
     }
     // Відліт зі сфери дії: спершу дата, далі точка на орбіті
     const P = B[b.p], nP = [0, 1, 0]; let need;
     if (R0.k === 'sibling') {
       const C = B[R0.to], syn = 1 / Math.abs(1 / b.period - 1 / C.period), W = Math.min(syn * 1.05, 40 * 365 * DAY), hoh = Math.PI * Math.sqrt(((b.a + C.a) / 2) ** 3 / P.mu), nn = b.pole && P.id !== 'sun' ? unit(cross(rel(b.id, now).r, rel(b.id, now).v)) : nP, vp = Math.sqrt(2 * b.mu / o.rp), vc = speedAt(b.mu, o.rp, o.a);
-      const ev = (dt, tof) => { const e0 = rel(b.id, now + dt), e1 = rel(C.id, now + dt + tof), l = lambert(e0.r, e1.r, tof, P.mu, nn); if (!l) return null; const vi = add(l.v1, e0.v, -1), va = len(add(l.v2, e1.v, -1)), m = len(vi); return { vi, va, cost: Math.sqrt(m * m + vp * vp) - vc + capCost(C, va) + 1.6 * vc * Math.sin(Math.max(0, Math.asin(clamp(Math.abs(dot(vi, b.pole)) / m, 0, 1)) - Math.min(o.inc, 180 - o.inc) * DEG)) }; };
-      const far = C.a > 6 * b.a, sc = far ? [.25, .06] : [.6, .06];
+      const ev = (dt, tof) => { const e0 = rel(b.id, now + dt), e1 = rel(C.id, now + dt + tof), l = lambert(e0.r, e1.r, tof, P.mu, nn); if (!l) return null; const vi = add(l.v1, e0.v, -1), va = len(add(l.v2, e1.v, -1)), m = len(vi); return { vi, va, cost: Math.sqrt(m * m + vp * vp) - vc + capCost(C, va, s) + 1.6 * vc * Math.sin(Math.max(0, Math.asin(clamp(Math.abs(dot(vi, b.pole)) / m, 0, 1)) - Math.min(o.inc, 180 - o.inc) * DEG)) }; };
+      const far = C.a > 6 * b.a || b.a > 6 * C.a, sc = far ? [.25, .06] : [.6, .06], aero = va => { const r = C.R + C.low, ve = Math.sqrt(va * va + 2 * C.mu / r); return Q && Q.vmax ? Math.max(0, ve - Q.vmax) : capCost(C, va, s); };
+      if (Q) { // найшвидший переліт у межах запасу
+        const sco = (dt, tof) => { const e = ev(dt, tof); if (!e) return; const c = e.cost - capCost(C, e.va, s) + aero(e.va), z = c <= Q.max ? dt * (Q.wait === undefined ? .4 : Q.wait) + tof : 1e13 + c * 1e6; if (z < best.cost) Object.assign(best, { cost: z, dt, tof, dvT: c, vaT: e.va }); }, g = i => .018 * Math.pow(1.25 / .018, i / 25), Wq = Math.min(W, Q.win || W);
+        for (let k = 0; k <= 80; k++) for (let i = 0; i <= 25; i++) sco(lead + Wq * k / 80, hoh * g(i)); let a = Wq / 80, c = best.tof * .1; for (let i = 0; i < 260; i++) { const g1 = Math.sin(i * 12.9898) * 43758.5453, h = Math.sin(i * 78.233) * 12543.1234; sco(Math.max(lead, best.dt + a * ((g1 - Math.floor(g1)) * 2 - 1)), Math.max(8 * DAY, best.tof + c * ((h - Math.floor(h)) * 2 - 1))); if (i % 40 === 39) { a *= .55; c *= .6; } }
+        if (!isFinite(best.cost)) return { err: 'Траєкторію не знайдено' }; if (best.cost >= 1e13 && !Q.any) return { err: 'Запасу Δv не вистачить', need: best.dvT };
+      } else {
       for (let k = 0; k <= 90; k++) for (let i = 0; i < 14; i++) { const dt = lead + W * k / 90, tof = hoh * (sc[0] + i * sc[1]), e = ev(dt, tof); if (e) { const c = e.cost + (far ? tof / hoh * 1200 : 0); if (c < best.cost) Object.assign(best, { cost: c, dt, tof }); } }
       if (!isFinite(best.cost)) return { err: 'Траєкторію не знайдено' };
-      let a = W / 90, c = hoh * .05; for (let i = 0; i < 200; i++) { const g = Math.sin(i * 12.9898) * 43758.5453, h = Math.sin(i * 78.233) * 12543.1234, dt = Math.max(lead, best.dt + a * ((g - Math.floor(g)) * 2 - 1)), tof = best.tof + c * ((h - Math.floor(h)) * 2 - 1), e = ev(dt, tof); if (e && e.cost + (far ? tof / hoh * 1200 : 0) < best.cost) Object.assign(best, { cost: e.cost + (far ? tof / hoh * 1200 : 0), dt, tof }); if (i % 40 === 39) { a *= .5; c *= .5; } }
+      let a = W / 90, c = hoh * .05; for (let i = 0; i < 200; i++) { const g = Math.sin(i * 12.9898) * 43758.5453, h = Math.sin(i * 78.233) * 12543.1234, dt = Math.max(lead, best.dt + a * ((g - Math.floor(g)) * 2 - 1)), tof = best.tof + c * ((h - Math.floor(h)) * 2 - 1), e = ev(dt, tof); if (e && e.cost + (far ? tof / hoh * 1200 : 0) < best.cost) Object.assign(best, { cost: e.cost + (far ? tof / hoh * 1200 : 0), dt, tof }); if (i % 40 === 39) { a *= .5; c *= .5; } } }
       const t1 = now + best.dt + best.tof; need = dt => { const e = ev(dt, t1 - now - dt); return e && { vi: e.vi, va: e.va }; };
       Object.assign(out, { t1, center: best.dt, span: Math.min(b.period * .05, syn * .06, 22 * DAY) });
     } else if (R0.k === 'parent') {
-      const T2 = B[R0.to], rp = T2.R + (T2.atm ? T2.atm.top * .6 : T2.low); out.rp = rp;
+      const T2 = B[R0.to], rp = T2.R + (s.exp ? lowOf(s, T2) : T2.atm ? T2.atm.top * .6 : T2.low); out.rp = rp;
       need = dt => { const e = rel(b.id, now + dt), ra = len(e.r), va = Math.sqrt(2 * T2.mu * rp / (ra * (ra + rp))), t = unit(add(e.v, unit(e.r), -dot(e.v, unit(e.r)))); return { vi: add(mul(t, va), e.v, -1), va: 0 }; };
       Object.assign(out, { center: b.period / 2, span: b.period / 2 }); const ra = b.a; out.tof = Math.PI * Math.sqrt(((ra + rp) / 2) ** 3 / T2.mu);
     } else { // зорі
@@ -311,7 +319,7 @@ const Sim = (() => {
     for (let k = 0; k <= NK; k++) for (let j = 0; j < 36; j++) tryAt(Math.max(lead, out.center - out.span + 2 * out.span * k / NK) + o.period * j / 36);
     if (!isFinite(b2.cost)) return { err: 'Точку відльоту не знайдено' };
     let w = o.period / 36; for (let i = 0; i < 5; i++) { const c = b2.dt; for (let j = -5; j <= 5; j++) tryAt(c + w * j / 5); w /= 5; }
-    return Object.assign(out, { tb: now + b2.dt, vi: b2.vi, dv: b2.cost, tof: out.t1 ? out.t1 - now - b2.dt : out.tof || 0, cap: R0.k === 'sibling' ? capCost(B[R0.to], b2.va) : 0 });
+    return Object.assign(out, { tb: now + b2.dt, vi: b2.vi, dv: b2.cost, tof: out.t1 ? out.t1 - now - b2.dt : out.tof || 0, cap: R0.k === 'sibling' ? Q && Q.vmax ? Math.max(0, Math.sqrt(b2.va ** 2 + 2 * B[R0.to].mu / (B[R0.to].R + B[R0.to].low)) - Q.vmax) : capCost(B[R0.to], b2.va, s) : 0, va: b2.va });
   }
 
   // Чи не задовгий імпульс для цієї орбіти
@@ -333,7 +341,7 @@ const Sim = (() => {
   // Точка прицілювання біля цілі: зміщення, щоб пройти повз на потрібній висоті
   function aimPoint(s, nv) {
     const C = B[nv.to], e = rel(C.id, nv.t1), l = lambert(s.r, e.r, nv.t1 - s.t, B[s.body].mu, s.n); if (!l) return e.r;
-    const vi = add(l.v2, e.v, -1), m = len(vi), rp = C.R + C.low, bb = rp * Math.sqrt(1 + 2 * C.mu / (rp * m * m)); return add(e.r, unit(cross(unit(vi), C.pole)), bb);
+    const vi = add(l.v2, e.v, -1), m = len(vi), rp = C.R + lowOf(s, C), bb = rp * Math.sqrt(1 + 2 * C.mu / (rp * m * m)); return add(e.r, unit(cross(unit(vi), C.pole)), bb);
   }
 
   // Повертає {burn, until}: чи треба дрібний крок і до якого моменту можна рухатися за Кеплером
@@ -356,7 +364,7 @@ const Sim = (() => {
       }
       if (nv.st === 'fix') { const l = lambert(s.r, nv.aim, nv.t1 - s.t, b.mu, s.n); if (steer(s, l && l.v1, dt)) { nv.n++; nv.tc = s.t + (nv.t1 - s.t) * (nv.n < 2 ? .5 : .7); nv.st = 'coast'; say(s, 'Корекцію курсу виконано'); } return { burn: true }; }
       if (nv.st === 'trim') {
-        const rp = nv.k === 'parent' ? nv.rp || b.R + b.low : b.R + b.low, V = trimV(s, rp);
+        const rp = nv.k === 'parent' ? nv.rp || b.R + b.low : b.R + lowOf(s, b), V = trimV(s, rp);
         if (steer(s, V, dt)) { const p = orbit(s); say(s, b.name + ': перицентр ' + Math.round(p.pe / 1000) + ' км', 'good', { flyby: b.id }); s.nav = null; s.mode = 'pro'; s.throttle = 0; } return { burn: true };
       }
     }
@@ -645,10 +653,10 @@ const Sim = (() => {
       if (s.phase === 'pad' || s.phase === 'landed') { s.t = end; if (s.phase === 'landed') s.met += end - t0; if (s.phase === 'landed' && s.how === 'tower' && s.tgt) { const k = Math.min(1, (end - t0) * 1.4); s.site = unit(add(mul(s.site, 1 - k), s.tgt, k)); } // руки вежі підтягують ступінь на вісь стола
       const f = siteFrame(b, s.site, s.t); s.r = s.hold ? add(f.r, f.up, s.hold) : f.r; s.v = airVel(b, f.r); s.nose = f.up; if (s.phase === 'pad') { const a = s.azimuth * DEG; s.n = unit(cross(f.up, add(mul(f.east, Math.sin(a)), f.south, -Math.cos(a)))); } break; }
       if (s.bk) { rk(s, Math.min(end - s.t, len(s.r) - b.R < 2e3 || s.bk.t < 3 ? .05 : .12)); continue; }
-      const left = end - s.t, alt = len(s.r) - b.R, low = b.atm ? alt < b.atm.top : alt < 0;
-      let N = {}; if (s.nav) { N = navTick(s, Math.min(left, low || s.nav.st === 'brake' || s.nav.st === 'term' ? .05 : .2)); if (s.phase !== 'fly') continue; }
+      const left = end - s.t, alt = len(s.r) - b.R, low = b.atm ? alt < b.atm.top : alt < 0, big = s.exp && alt > 1.2e5 ? clamp((alt + b.R) / Math.max(1, len(s.v)) / 400, .2, 12) : 0; // міжпланетний корабель розганяється годинами: крок росте разом із простором навколо
+      let N = {}; if (s.nav) { N = navTick(s, Math.min(left, low || s.nav.st === 'brake' || s.nav.st === 'term' ? .05 : big || .2)); if (s.phase !== 'fly') continue; }
       const fire = burning(s);
-      if (fire || low || N.burn || s.auto) { const fine = low && (!b.atm || alt < b.atm.top * .75) || s.auto || alt < 20000 || (s.nav && (s.nav.st === 'brake' || s.nav.st === 'term')); rk(s, Math.min(left, s.ghost ? alt > 3000 ? .25 : .1 : fine ? .05 : .2)); continue; }
+      if (fire || low || N.burn || s.auto) { const fine = low && (!b.atm || alt < b.atm.top * .75) || s.auto || alt < 20000 || (s.nav && (s.nav.st === 'brake' || s.nav.st === 'term')); rk(s, Math.min(left, big ? big : s.ghost ? alt > 3000 ? .25 : .1 : fine ? .05 : .2)); continue; }
       if (it > budget) break;
       // Політ без тяги: точний крок за Кеплером, обмежений найближчою подією
       const o = orbit(s), v = len(s.v), r = alt + b.R; let h = left; if (N.until) h = Math.min(h, Math.max(1e-3, N.until - s.t));
