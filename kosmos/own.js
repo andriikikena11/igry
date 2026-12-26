@@ -4,7 +4,7 @@ const Own = (() => {
   const card = (im, n, st, txt, bt, cls = '') => `<div class="owc ${cls}"><span class="im">${im}</span><b>${n}</b><em>${st}</em>${txt ? `<p>${txt}</p>` : ''}${bt ? `<div>${bt}</div>` : ''}</div>`, go = (k, t, m) => `<button data-ow="${k}"${m ? ' class="go"' : ''}>${t}</button>`;
   // Порахувати все одним місцем: цим користуються й меню, і перевірка перед покупкою
   function list() {
-    const w = W(), f = Fuel.all, m = X.main(), fl = w.fleet.filter(x => x !== m && x.phase !== 'end' && !x.sold), my = w.sats.filter(q => !q.who && !q.fdep), S = {};
+    const w = W(), f = Fuel.all, m = X.main(), fl = w.fleet.filter(x => x !== m && x.phase !== 'end' && !x.sold), my = w.sats.filter(q => !q.who && !q.fdep && !q.far), S = {};
     S.pad = m && m.phase === 'pad' ? m : null; S.now = m && m.phase !== 'pad' && m.phase !== 'end' && !X.home(m) ? m : null; S.fl = fl; S.park = (w.park || []).slice().reverse(); S.fuel = f; S.tk = f ? f.tk.filter(q => !q.one) : []; S.my = my.length; S.cust = w.sats.filter(q => q.who).length; S.sites = w.sites.filter(z => z.own); S.un = w.biz ? Object.entries(w.biz.u || {}).filter(([, u]) => u.l || u.b) : []; S.of = w.of && w.of.mode ? w.of : null; S.xt = Object.entries(w.xt || {}); S.des = X.saved(); S.cr = w.fcr || 0; return S;
   }
   const count = () => { const S = list(); return S.park.length + S.tk.length + (S.fuel ? 1 : 0) + S.fl.length + (S.now ? 1 : 0) + S.my + S.sites.length + S.un.length + (S.of ? 1 : 0); };
