@@ -14,6 +14,7 @@ button:focus-visible,[role=slider]:focus-visible,input:focus-visible{outline:3px
 button[aria-pressed=true]{background:var(--ink);color:#fff}
 button:disabled{opacity:.4;cursor:default}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#deal,#deal[open]{width:min(600px,calc(100vw - 14px));max-height:calc(100% - 24px)}#deal[open]{display:flex;flex-direction:column}#deal .mini{border-radius:10px;overflow:hidden}.dh{margin:10px 0 0!important}.wd{width:100%;margin-top:8px}.rw.tot{font-weight:700;font-size:1.08em;border-bottom:0}.ofr{background:#fff;border-radius:10px;padding:11px 13px;margin-bottom:8px;display:grid;grid-template-columns:1fr auto;gap:4px 10px}.ofr span{font-weight:700}.ofr small{grid-column:1/3;color:var(--soft)}.ofb{width:100%;margin-top:9px;background:#1f7a3a!important;color:#fff!important}.lz{color:#7a5a12;background:#f3e4bd;border-radius:5px;padding:1px 6px;font-size:13px}#shop{margin-top:14px}#deal .adv p,#shop .adv p{margin:4px 0}
 .fin{display:flex;gap:14px;align-items:center}.fin .im{width:74px;height:74px;flex:none;border-radius:10px;padding:6px;background:linear-gradient(#22303a,#5b7078)}.fin .im svg,.fin .im img{width:100%;height:100%;object-fit:contain;display:block}.fin h2,.fin p{margin:0}.opts button,.vb button{overflow-wrap:anywhere;hyphens:auto}.finl{list-style:none;margin:14px 0 10px!important;padding:0!important;display:grid;gap:8px}.mis.flm{grid-template-columns:62px 1fr 1fr;align-items:start}.mis.flm b,.mis.flm p{grid-column:2/4}.mis.flm .im{grid-row:1/3}.mis.flm button{grid-row:auto;grid-column:auto;margin-top:8px}.mis.flm button[data-res]{grid-column:1/3}.finl li{margin:0!important;background:#fff;border-radius:10px;padding:10px 12px 10px 42px;position:relative}.finl li b,.finl li small{display:block}.finl li small{color:var(--soft);font-size:15px}.finl li::before{content:'✓';position:absolute;left:14px;top:9px;color:#1f7a3a;font-weight:800;font-size:19px}.finl li.no::before{content:'!';color:#b02a17;left:18px}.rw b.pos{color:#1f7a3a}.rw b.neg{color:#b02a17}
 </style></head><body>
 
@@ -207,6 +208,7 @@ dialog[open]>.pg{min-height:0}.vb{display:flex;gap:8px;margin-bottom:9px}.vb .se
 <dialog id="menu" aria-label="Меню"><div class="bar" tabindex="-1" autofocus><b class="ti">Меню</b><button class="x" data-x="menu" aria-label="Закрити">×</button></div><div class="pg" id="menuP"></div></dialog>
 <dialog id="biz" aria-label="Завод і люди"><div class="bar" tabindex="-1" autofocus role="tablist"><div class="tabs" id="bizT"></div><button class="x" data-x="biz" aria-label="Закрити">×</button></div><div id="bizV"></div><div class="pg" id="bizP"></div><div id="bizC"></div></dialog>
 <dialog id="bizd" aria-labelledby="bizdT"><div class="bar" tabindex="-1" autofocus><b class="ti" id="bizdT"></b><button class="x" data-x="bizd" aria-label="Закрити">×</button></div><div class="pg" id="bizdP"></div></dialog>
+<dialog id="deal" aria-labelledby="dealT"><div class="bar" tabindex="-1" autofocus><b class="ti" id="dealT"></b><button class="x" data-x="deal" aria-label="Закрити">×</button></div><div class="pg" id="dealP"></div></dialog>
 <dialog id="buyd" aria-label="Перевірка покупки"><div class="bar" tabindex="-1" autofocus><b class="ti">Перевірка покупки</b><button class="x" data-x="buyd" aria-label="Закрити">×</button></div><div class="pg" id="buyP"></div></dialog>
 <dialog id="rold" aria-label="Вивезення ракети"><div id="rolV"></div><button id="rolS">Пропустити</button></dialog>
 <dialog id="hub" aria-label="Космічна компанія">
@@ -368,10 +370,11 @@ dialog[open]{max-height:calc(100% - 14px - env(safe-area-inset-top) - env(safe-a
 <script src="tower.js"></script>
 <script src="offui.js"></script>
 <script src="places.js"></script>
+<script src="deal.js"></script>
 <script src="works.js"></script>
 <script src="nacl.min.js"></script>
 <script src="net.js"></script>
 <script src="app.js"></script>
 <script src="pick.js"></script>
-<script>window.VER="25.12.2026 23:44";if("serviceWorker" in navigator)addEventListener("load",()=>{const n=navigator.serviceWorker,had=!!n.controller;n.addEventListener("controllerchange",()=>{if(had&&window.Upd)Upd.ready()});n.register("sw.js",{updateViaCache:"none"}).then(r=>{let t=Date.now();const u=()=>{if(!document.hidden&&Date.now()-t>20000){t=Date.now();r.update().catch(()=>{})}};addEventListener("visibilitychange",u);addEventListener("pageshow",u);addEventListener("online",u);setInterval(u,900000)}).catch(()=>{})});</script>
+<script>window.VER="26.12.2026 09:05";if("serviceWorker" in navigator)addEventListener("load",()=>{const n=navigator.serviceWorker,had=!!n.controller;n.addEventListener("controllerchange",()=>{if(had&&window.Upd)Upd.ready()});n.register("sw.js",{updateViaCache:"none"}).then(r=>{let t=Date.now();const u=()=>{if(!document.hidden&&Date.now()-t>20000){t=Date.now();r.update().catch(()=>{})}};addEventListener("visibilitychange",u);addEventListener("pageshow",u);addEventListener("online",u);setInterval(u,900000)}).catch(()=>{})});</script>
 </body></html>

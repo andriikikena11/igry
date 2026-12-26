@@ -56,7 +56,7 @@ const Lab = (() => {
   function flew(W, d) { put(W, 'str', strId(d)); }
   // Бухгалтерія: усі гроші проходять тут
   function money(W, a, c, n) { if (W.free || !a) return; W.money += a; if (W.biz && c !== 'loan' && c !== 'tax') W.biz.pf += a; W.led = W.led || []; const L = W.led[0]; if (L && L.c === c && L.n === n && Math.abs(W.t - L.t) < 40 * 86400 && /^(sat|sal|loan|fac|mat|sell|off|let|tax)$/.test(c)) { L.a += a; L.t = W.t; } else W.led.unshift({ t: W.t, a, c, n }); if (W.led.length > 160) W.led.pop(); }
-  const CATN = { con: 'Контракти', mis: 'Рубежі програми', sci: 'Наукові відкриття', sat: 'Доходи супутників', back: 'Повернуті ступені', ins: 'Страхові виплати', fly: 'Пуски', build: 'Земля й будівлі', test: 'Випробування', sal: 'Платня', hire: 'Наймання', fine: 'Штрафи', loan: 'Кредит', fac: 'Утримання заводу', mat: 'Матеріали', sell: 'Продаж деталей і сировини', tax: 'Податки', off: 'Офіс', let: 'Оренда приміщень', oth: 'Інше' };
+  const CATN = { con: 'Контракти', mis: 'Рубежі програми', sci: 'Наукові відкриття', sat: 'Доходи супутників', back: 'Повернуті ступені', ins: 'Страхові виплати', fly: 'Пуски', build: 'Земля й будівлі', land: 'Продаж космодромів', test: 'Випробування', sal: 'Платня', hire: 'Наймання', fine: 'Штрафи', loan: 'Кредит', fac: 'Утримання заводу', mat: 'Матеріали', sell: 'Продаж деталей і сировини', tax: 'Податки', off: 'Офіс', let: 'Оренда приміщень', oth: 'Інше' };
   function sums(W, days) { const o = {}; for (const e of W.led || []) if (W.t - e.t < days * 86400) o[e.c] = (o[e.c] || 0) + e.a; return o; }
   const loanMax = W => Math.round(60 + W.rep * 3), interest = W => (W.loan || 0) * .012;
   function month(W, days) { if (W.loan) money(W, -interest(W) * days / 30, 'loan', 'Відсотки за кредитом'); }
