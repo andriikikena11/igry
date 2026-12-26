@@ -52,7 +52,7 @@ const Exped = (() => {
     // Люди
     const au = x => x === 'sun' ? .5 : B[x].a / Space.AU, mid = (1 + au(D.p)) / 2, tr = (out.tof + back.tof) / DAY, dose = tr * gcr(mid) * shK(o.shield) + stay * (D.land ? D.ds : gcr(au(D.p)) * shK(o.shield)), bone = (o.spin ? .12 : .75) * tr / 30.4 + (o.spin ? .12 : .4) * stay / 30.4;
     const fail = cl(.09 * fac() * yrs * (E.isp > 1000 ? 1.35 : 1) * (1 + .1 * Math.max(0, yrs - 2)), .004, .95), risk = 1 - (1 - fail) * (1 - cl((bone - 22) / 90, 0, .5)), cancer = cl(dose / 1000 * .05, 0, .6);
-    const lau = Math.max(1, Math.ceil(m0 / 110)), cost = E.c + 210 + 26 * n + (M.lander ? 160 : 0) + (o.spin ? 90 : 0) + (o.farm ? 70 : 0) + (dry - prop * E.tf) * 1.1 + prop * (E.isp > 10000 ? .9 : E.isp > 1000 ? .45 : .02) + lau * 38 * (W().free ? 1 : Crew.cheaper(W())), build = Math.round((220 + lau * 9 + E.yr * 60) * (1.15 - .4 * k));
+    const lau = Math.max(1, Math.ceil(m0 / 110)), cost = E.c + 210 + 26 * n + (M.lander ? 160 : 0) + (M.lander && M.lander.isru ? 350 : 0) + (o.spin ? 90 : 0) + (o.farm ? 70 : 0) + (dry - prop * E.tf) * 1.1 + prop * (E.isp > 10000 ? .9 : E.isp > 1000 ? .45 : .02) + lau * 38 * (W().free ? 1 : Crew.cheaper(W())), build = Math.round((220 + lau * 9 + E.yr * 60) * (1.15 - .4 * k));
     return { o, D, out, back, stay, days, yrs, dv, M, pl, drv, prop, dry, m0, r, ne, dose, bone, risk, fail, cancer, lau, cost, build, ok: 1, au: au(D.p), light: Math.abs(au(D.p) + 1) * 8.317 };
   }
   // Посадковий модуль: один ступінь униз і вгору, на Марсі більшу частину палива роблять на місці

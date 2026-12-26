@@ -10,7 +10,7 @@ const Rnd = (() => {
     add({ g: 'fuel', n: 'Заправка на орбіті', d: 'Утеплений склад кружляє навколо Землі, а кораблі заправляються біля нього.', st: dp ? 'ok' : f && f.st && f.st !== 'lost' ? 'go' : 'can', wait: 'Склад ще не на орбіті', a: 'fuel', use: ['Відкрити склад', 'fuel'] });
     add({ g: 'fuel', n: 'Багаторазовий танкер', d: 'Привозить пальне й повертається на Землю. Пальне дешевшає в багато разів.', st: tk ? 'ok' : dp ? 'can' : 'no', why: 'Спершу виведіть паливний склад', whyB: ['До складу', 'fuel'], a: 'fuel', use: ['До танкерів', 'fuel'] });
     add({ g: 'fuel', n: 'Пальне біля інших планет', d: 'Склад летить наперед і чекає, щоб ви могли повернутися.', st: fr ? 'ok' : fs ? 'go' : 'can', wait: fs ? fs.st === 'own' ? 'Склад ведете ви' : fs.st === 'fly' ? 'Летить до планети' : 'Чекає вікна для відльоту' : '', a: 'far', use: ['Відкрити', 'far'] });
-    add({ g: 'fuel', n: 'Пальне з повітря Марса', d: 'Завод робить метан і кисень із вуглекислого газу та льоду.', st: w.isru ? 'ok' : (w.been || {}).mars ? 'can' : 'no', why: 'Спершу сядьте на Марс. Кнопка «Зробити пальне» з’явиться після посадки', whyB: ['Летіти на Марс', 'mars'], a: 'mars', use: ['Летіти на Марс', 'mars'] });
+    add({ g: 'fuel', n: 'Пальне з повітря Марса', d: 'Привозите на Марс завод на 100 т, і він робить метан і кисень із повітря та льоду.', st: w.plant ? 'ok' : 'can', a: 'plant', use: ['Відкрити', 'plant'] });
     for (const [k, q] of Object.entries(Lab.FAC)) { const own = w.sites.some(z => z.own); add({ g: 'lab', n: q[0], d: q[2], c: q[1], st: Lab.has(w, k) ? 'ok' : own ? 'can' : 'no', why: 'Спершу купіть землю під космодром', whyB: ['До космодромів', 'map'], a: 'labf', use: ['До випробувань', 'labj'] }); }
     add({ g: 'lab', n: 'Випробування двигунів і корпусу', d: 'Кожне випробування на стенді зменшує шанс аварії в польоті.', st: 'can', a: 'labj', t: 0 });
     return L;
@@ -31,7 +31,7 @@ const Rnd = (() => {
     if (!d.open) { X.hold(); d.showModal(); } $('srvP').scrollTop = o && !t ? y : 0;
   }
   function act(v) {
-    const [a, n] = v.split(':'), w = W(); if (a === 'tab') return show(n); if (a === 'rd') return ExpUI.rd(n, () => show()); if (a === 'wt') return ExpUI.wait(n, () => show()); if (a === 'fuel') return Fuel.show(); if (a === 'far') return Far.show('mars'); if (a === 'exp') return ExpUI.open(); $('srvd').close(); X.go(a);
+    const [a, n] = v.split(':'), w = W(); if (a === 'tab') return show(n); if (a === 'rd') return ExpUI.rd(n, () => show()); if (a === 'wt') return ExpUI.wait(n, () => show()); if (a === 'fuel') return Fuel.show(); if (a === 'far') return Far.show('mars'); if (a === 'plant') return Far.make(); if (a === 'exp') return ExpUI.open(); $('srvd').close(); X.go(a);
   }
   function start(x) { X = x; $('srvP').addEventListener('click', e => { const b = e.target.closest('[data-rn]'); if (b) act(b.dataset.rn); }); }
   return { start, show, list, count };
