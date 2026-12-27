@@ -75,7 +75,7 @@ const Parts = (() => {
   // Екземпляр деталі: {id, dia?, len?, n?, side?:[{id,n,stack?}]}
   function info(p, q = QUAL.std) {
     const c = CAT[p.id], dia = p.dia || c.dia, len = p.len || c.len; if (!c) return null; const o = { c, kind: c.kind, dia, len, m: c.m || 0, prop: 0, cost: c.c || 0 };
-    if (c.kind === 'tank') { const z = p.pm ? len / p.l0 * (dia / p.d0) ** 2 : 0; o.d2 = p.d2 ? p.d2 * dia / p.d0 : 0; o.prop = z ? p.pm * 1e3 * z : vol(dia, len, c.f) * 1e3; const dry = z ? p.dm * 1e3 * z : o.prop * FUEL[c.f].k + 30 * dia * dia + 20; const h1 = HULL[hullOf(p)], h0 = HULL[hull0(p)], hu = { k: h1.k / h0.k, c: h1.c / h0.c }; o.m = dry * q.m * hu.k; o.cost = dry / 1e3 * .28 * q.c * hu.c + o.prop * 8e-7 + .05; }
+    if (c.kind === 'tank') { const z = p.pm ? len / p.l0 * (dia / p.d0) ** 2 : 0; o.d2 = p.d2 ? p.d2 * dia / p.d0 : 0; o.prop = z ? p.pm * 1e3 * z : vol(dia, len, c.f) * 1e3; const dry = z ? p.dm * 1e3 * z : o.prop * FUEL[c.f].k + 30 * dia * dia + 20; const h1 = HULL[hullOf(p)], h0 = HULL[hull0(p)], hu = { k: h1.k / h0.k, c: h1.c / h0.c }; o.m = dry * q.m * hu.k; o.cost = dry / 1e3 * .28 * q.c * hu.c + o.prop * (typeof Price !== 'undefined' ? Price.FP[c.f] : 8e-7) + .05; }
     if (c.kind === 'eng') { const e = ENG[c.eng], n = p.n || c.count; o.n = n; o.e = e; o.len = nozz(e); o.m = e.m * 1e3 * n; o.cost = e.c * n * (q.c * .5 + .5); o.need = n > 1 ? Math.sqrt(n * 1.12) * e.d * (n > 8 ? .98 : 1.02) : e.d; }
     if (c.kind === 'solid') { o.m = c.dry * 1e3; o.prop = c.prop * 1e3; }
     if (/sep$|nose|fair|shield/.test(c.kind) && p.dia && p.dia !== c.dia) { const k = (p.dia / c.dia) ** 2; o.m *= k; o.cost *= p.dia / c.dia; o.len = c.kind === 'shield' ? c.len : c.len * p.dia / c.dia; }
@@ -123,7 +123,7 @@ const Parts = (() => {
     const ret = d.ret || 'sea', A = stages[0]; [A, A && A.b].forEach(x => { if (!x) return; const can = x.land || ret === 'tower' && x.fins; x.back = can && ret !== 'none' && !x.solid && stages.filter(z => !z.pay).length > (x === A ? 1 : 0); if (x.back) x.reserve = Math.min(x.prop * .3, x.dry * (Math.exp(RET[ret][x.dia > 6 ? 2 : 1] / (x.isp * G0)) - 1)); });
     if (fair && P.dia > fair.dia * .96) warn.push('Вантаж не вміщається під обтічник: візьміть ширший.'); if (!fair && P.id && !P.crew && !P.shield && !P.caps.includes('nofair')) warn.push('Без обтічника потік зламає супутник.'); if (fair && P.crew && !real) warn.push('Капсулі обтічник не потрібен.');
     stages.forEach((s, i) => { if (s.pay) return; s.engs.forEach(e => { if (!i && ENG[e[0]] && ENG[e[0]].v) warn.push('На першому ступені вакуумний двигун: біля землі він майже не тягне.'); }); if (s.need > s.dia * 1.06 && !real) warn.push(`Ступінь ${i + 1}: двигуни не вміщаються під баком.`); });
-    if (d.full) stages.forEach(x => x.full = 1); const rocket = stages.reduce((a, x) => a + x.cost + (x.b ? x.b.cost * x.b.n : 0), 0) + (fair ? fair.cost : 0); return { stages, pay: P, fair, cost: rocket + P.cost, rocketCost: rocket, warn: [...new Set(warn)], ret };
+    if (d.full) stages.forEach(x => x.full = 1); if (typeof Price !== 'undefined') Price.fit(d, stages, fair); const rocket = stages.reduce((a, x) => a + x.cost + (x.b ? x.b.cost * x.b.n : 0), 0) + (fair ? fair.cost : 0); return { stages, pay: P, fair, cost: rocket + P.cost, rocketCost: rocket, warn: [...new Set(warn)], ret };
   }
   // З чого складається вантаж: кожен супутник окремо, знизу вгору. left — скільки ще на борту
   function units(p) {

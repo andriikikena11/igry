@@ -1,7 +1,7 @@
 // Паливний склад на орбіті: танкери возять пальне, повертаються на Землю, їх оглядають і заправляють знову. Продаж клієнтам і гравцям у кімнаті.
 const Fuel = (() => {
   const $ = i => document.getElementById(i), DAY = 86400, cl = (x, a, b) => Math.max(a, Math.min(b, x)), r1 = v => Math.round(v * 10) / 10; let X = null; const W = () => X.W();
-  const DEP = [[300, 80], [500, 110], [1200, 220]], BIG = { cap: 100, c: 60, fly: 14, fix: 9 }, ONE = { cap: 15, fly: 11 };
+  const DEP = [[300, 130], [500, 150], [1200, 220]], BIG = { cap: 100, c: 90, fly: 14, fix: 9 }, ONE = { cap: 15, fly: 11 };
   const F = () => W().dpo, avail = () => Math.max(0, F().t - (F().keep || 0)), years = () => Math.max(0, (W().t - Space.T0) / DAY / 365.25), rep = () => .65 + .7 * (W().rep || 0) / 100;
   // Ринкова ціна тонни на низькій орбіті, млн $: зараз кілограм туди коштує близько 2 700 $, далі дешевшає
   const ref = () => .5 + 2.3 * Math.exp(-years() / 9), base = () => Math.min(25, 2.5 + 1.2 * years()), want = p => base() * 1.1 * Math.pow(ref() / p, 1.8) * rep();

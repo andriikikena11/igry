@@ -12,7 +12,7 @@ const Serv = (() => {
     sci: { n: 'Телескоп для вчених', sat: ['scope', 'scopeX'], life: 12, fix: 'crew', need: 'Далекі галактики й планети, які з Землі розмиває повітря.', who: 'Університети купують години спостережень.', life2: '«Габбл» астронавти ремонтували з 1993 до 2009 року. Він і досі працює.' },
     lab: { n: 'Лабораторія без ваги', sat: ['station'], life: 10, fix: 'crew', need: 'У невагомості ростуть чистіші кристали ліків, сплави й тканини.', who: 'Фармацевти, інститути, туристи.', life2: 'Капсула Varda вже привезла на Землю ліки, вирощені на орбіті.' }
   };
-  const INC = { scope: 95, scopeX: 75, station: 120 }, CAP = { net: 'net', comm: 'comm', photo: 'photo', eye: 'photo', radar: 'radar', weather: 'weather', nav: 'nav', scope: 'sci', station: 'lab' };
+  const INC = { scope: 420, scopeX: 420, station: 160 }, CAP = { net: 'net', comm: 'comm', photo: 'photo', eye: 'photo', radar: 'radar', weather: 'weather', nav: 'nav', scope: 'sci', station: 'lab' };
   const proj = q => { for (const c of q.caps || []) if (CAP[c]) return CAP[c]; return null; }, inc = q => q.inc || INC[q.pay] || 0, cnt = q => q.count || 1, sub = 1500;
   const FLT = { net: ['Розрядилися батареї', 'Відмовив двигун', 'Мовчить антена'], all: ['Зламався гіроскоп', 'Просіли сонячні панелі', 'Збоїть комп’ютер', 'Мікрометеорит пробив обшивку', 'Закінчується пальне'] };
   // Чи на потрібній орбіті. Як у житті, з перехідної орбіти супутник підіймається своїм двигуном
@@ -26,8 +26,8 @@ const Serv = (() => {
   const ref = k => k === 'net' ? 45 + 24 * Math.exp(-years() / 6) : .8 + .2 * Math.exp(-years() / 10), rep = () => .65 + .7 * (W().rep || 0) / 100;
   function calc(k, pr) {
     const S = st(k), L = of(k).filter(works), p = pr || S.p, r = ref(k); let cap = 0, ops = 0, n = 0; for (const q of L) { cap += k === 'net' ? cnt(q) * sub * q.h : inc(q) * .039 * q.h; ops += k === 'net' ? cnt(q) * .008 : inc(q) * .009; n += cnt(q); }
-    const f = clamp(1.15 * Math.pow(r / p, 1.8) * rep(), 0, 1), tgt = cap * f; if (S.cu === null) S.cu = k === 'net' ? tgt * .8 : tgt * .9; const cu = Math.min(S.cu, cap), at = c => k === 'net' ? c * p / 1e6 : c * p, sup = c => k === 'net' ? c * 12 / 1e6 : 0;
-    return { L, n, cap, f, tgt, cu, p, ref: r, rev: at(cu), ops: ops + sup(cu), net: at(cu) - ops - sup(cu), full: at(tgt) - ops - sup(tgt) };
+    const cap0 = cap; cap = Eco.room(cap, k, years()); const f = clamp(1.15 * Math.pow(r / p, 1.8) * rep(), 0, 1), tgt = cap * f; if (S.cu === null) S.cu = k === 'net' ? tgt * .8 : tgt * .9; const cu = Math.min(S.cu, cap), at = c => k === 'net' ? c * p / 1e6 : c * p, sup = c => k === 'net' ? c * 12 / 1e6 : 0;
+    return { L, n, cap, cap0, f, tgt, cu, p, ref: r, rev: at(cu), ops: ops + sup(cu), net: at(cu) - ops - sup(cu), full: at(tgt) - ops - sup(tgt) };
   }
   function total(w) { const o = { rev: 0, ops: 0, own: 0, cust: 0, old: 0 }; for (const q of w.sats) { if (q.who) o.cust += cnt(q); else if (inc(q) && !works(q)) o.old += cnt(q); } for (const k in P) if (of(k).length) { const c = calc(k); o.rev += c.rev; o.ops += c.ops; o.own += c.n; } return o; }
   function time(w, days, say) {
