@@ -32,7 +32,7 @@ const Sim = (() => {
   }
   const press = (b, alt) => b.id === 'earth' ? alt > 12e4 ? 0 : tab(PRS, Math.max(0, alt) / 1000) : ATM[b.id] ? tab(ATM[b.id].p, Math.max(0, alt) / 1000) : b.atm ? b.atm.p0 * Math.exp(-Math.max(0, alt) / b.atm.H) : 0;
   // Форма носа міняє хвильовий опір біля швидкості звуку й вище: гострий довгий ніс дешевший, тупий торець найдорожчий (довжина носа поділена на діаметр)
-  function noseK(s) { const P = s.pay || {}, x = cur(s), d = x ? x.dia : 3; let f = s.kind === 'booster' ? .3 : s.hasFair && s.fair ? s.fair.len * .42 / s.fair.dia : /^(ssnose|tknose|ssplant)$/.test(P.id) ? 1.9 : P.id === 'dpnose' ? 1 : P.crew ? 1.1 : P.id ? .5 : .35; const wide = s.hasFair && s.fair && s.fair.dia > d * 1.15 ? 1.08 : 1; return clamp(1.42 - .4 * f, .72, 1.3) * wide; }
+  function noseK(s) { const P = s.pay || {}, x = cur(s), d = x ? x.dia : 3; let f = s.kind === 'booster' ? .3 : s.hasFair && s.fair ? s.fair.len * .42 / s.fair.dia : /^(ssnose|tknose|ssplant)$/.test(P.id) ? 1.9 : P.id === 'dpnose' || /^xm_/.test(P.id) ? 1 : P.crew ? 1.1 : P.id ? .5 : .35; const wide = s.hasFair && s.fair && s.fair.dia > d * 1.15 ? 1.08 : 1; return clamp(1.42 - .4 * f, .72, 1.3) * wide; }
   const cdn = (m, k) => { const c = cd(m); return m < .7 ? c : .24 + (c - .24) * (1 + (k - 1) * Math.min(1, (m - .7) / .2)); };
   function cd(m) { return m < .7 ? .3 : m < 1.15 ? .3 + (m - .7) / .45 * .28 : .24 + .34 * Math.exp(-(m - 1.15) / 1.4); }
 
@@ -143,7 +143,7 @@ const Sim = (() => {
     let off = null; if (s.kind === 'booster' && s.tgt) { const T = siteFrame(b, s.tgt, s.t), e = add(mul(unit(s.r), b.R), T.r, -1); off = [dot(e, T.east), dot(e, T.south)]; const lim = s.how === 'tower' ? [14, 14] : s.how === 'pad' ? [45, 45] : [27, 45]; const miss = Math.abs(off[0]) > lim[0] || Math.abs(off[1]) > lim[1]; if (miss && s.how === 'tower') return finish(s, 'Повз вежу на ' + Math.round(Math.hypot(...off)) + ' м: руки не впіймали'); if (miss && Sim_water(s.tgt, unit(s.r), s.t)) return finish(s, 'Повз платформу на ' + Math.round(Math.hypot(...off)) + ' м, ступінь у воді'); s.off = off; }
     if (!legs && s.how !== 'tower' && s.kind) return finish(s, 'Торкнулися м’яко, але без опор апарат перекинувся');
     s.phase = 'landed'; (s.landed = s.landed || {})[s.body] = 1; s.throttle = 0; s.auto = false; s.nav = null; s.site = spaceToFixed(b, unit(s.r), s.t); s.nose = unit(s.r); s.angle = s.cmd = 90;
-    say(s, s.kind === 'booster' ? s.name + (s.how === 'tower' ? ': вежа впіймала!' : ': посадка' + (s.how === 'pad' ? ' на майданчик!' : ' на платформу!')) : 'Посадка! ' + b.name + ', ' + sp.toFixed(1) + ' м/с', 'good', { land: b.id });
+    say(s, s.kind === 'booster' ? s.name + (s.how === 'tower' ? ': вежа впіймала!' : ': посадка' + (s.how === 'pad' ? ' на майданчик!' : ' на платформу!')) : (s.vl = Math.round(sp * 10) / 10, 'Посадка! ') + b.name + ', ' + sp.toFixed(1) + ' м/с', 'good', { land: b.id });
   }
 
   // ---- Автопілоти ----
