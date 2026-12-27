@@ -7,7 +7,7 @@ const Pad = (() => {
   const REAL = { 'Супутник (Р-7)': 'tulip', 'Восток': 'tulip', 'Союз-2.1б': 'tulip', 'Титан-2 Джеміні': 'te', 'Сатурн-1Б': 'crawl', 'Сатурн-5': 'crawl', 'Спейс шатл': 'crawl', SLS: 'crawl', 'Енергія-Буран': 'terail', 'Зеніт-2': 'terail', 'Дніпро': 'te', 'Протон-М': 'terail', 'Ангара-А5': 'terail', 'Delta IV Heavy': 'te', 'Atlas V 551': 'rail', Vulcan: 'rail', 'Ariane 5': 'rail', 'Ariane 64': 'gantry', 'Vega-C': 'gantry', 'Чанчжен-5': 'rail', 'Чанчжен-2F': 'rail', 'Чанчжен-7': 'rail', 'H3-24': 'rail', 'PSLV-XL': 'gantry', LVM3: 'rail', 'Титан-5': 'crawl', 'Водоспад': 'crawl', 'Козак': 'gantry' };
   // Який комплекс потрібен ракеті
   function kind(s, d, sea) {
-    const x = s.stages[0] || { dia: 4 }, D = x.dia; if (s.ret === 'tower') return 'olm'; const r = d && REAL[d.name]; if (sea) return 'te'; if (r) return r; const solid = (x.vis || []).some(v => v.k === 'solid'); return solid ? 'gantry' : D >= 7.5 ? 'crawl' : 'te';
+    const x = s.stages[0] || { dia: 4 }, D = x.dia; if (s.ret === 'tower') return 'olm'; const r = d && (REAL[d.name] || (sg => (z => z && REAL[z.name])(Parts.READY.find(z => REAL[z.name] && sg(z) === sg(d))))(z => (z.core || []).filter(p => !Parts.isPay(Parts.kindOf(p)) && Parts.kindOf(p) !== 'fair').map(p => p.id + '|' + (p.pat || '') + '|' + (p.dia || '') + '|' + (p.pm || '')).join())); if (sea) return 'te'; if (r) return r; const solid = (x.vis || []).some(v => v.k === 'solid'); return solid ? 'gantry' : D >= 7.5 ? 'crawl' : 'te';
   }
   const stand = (k, s) => { const D = (s.stages[0] || { dia: 4 }).dia; return k === 'olm' ? 20 : k === 'crawl' ? 14 : k === 'rail' ? 9 : k === 'tulip' ? 4.5 : D < 2 ? 3 : 6; };
   const tag = (s, d, sea) => { s.pk = kind(s, d, sea); s.hold = s.h0 = stand(s.pk, s); return s; };

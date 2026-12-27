@@ -11,7 +11,7 @@ const Draw = (() => {
   const use = s => `<use href="#${s.id}"/>`;
   function obj(p, c = {}) { // модель деталі з описом ангара
     const i = info(p), k = i.c.kind, st = { fold: c.fold !== false }; if (/^(pay|bus|mod|sprop)$/.test(k)) return Model.craft({ id: p.id, look: i.c.look, dia: i.dia, len: i.len, kind: k, mods: (p.side || []).filter(x => Parts.kindOf(x) === 'mod').map(x => x.id), coat: p.coat, wrap: p.wrap }, st);
-    if (k === 'fair') { const g = new THREE.Group(); g.add(Model.fair({ dia: i.dia, len: c.len || i.len, plain: c.plain || p.plain }, 0), Model.fair({ dia: i.dia, len: c.len || i.len }, 1)); return g; } return Model.part({ k, id: p.id, dia: i.dia, len: i.len, f: i.c.f, eng: i.c.eng, n: i.n, d2: i.d2 || 0, skin: p.skin, pat: p.pat, shield: p.shield, coat: p.coat, front: 1, flat: c.flat }, c);
+    if (k === 'fair') { const g = new THREE.Group(); g.add(Model.fair({ dia: i.dia, len: c.len || i.len, plain: c.plain || p.plain }, 0), Model.fair({ dia: i.dia, len: c.len || i.len }, 1)); return g; } return Model.part({ k, id: p.id, dia: i.dia, len: i.len, f: i.c.f, eng: i.c.eng, n: i.n, d2: i.d2 || 0, skin: p.skin, pat: p.pat, shield: p.shield, coat: p.coat, front: 1, flat: c.flat, look: i.c.kind === 'adp' ? i.c.look : undefined }, c);
   }
   const keyOf = (p, c = {}) => [p.id, p.coat, p.wrap, p.shield, p.dia, p.len, p.n, p.skin, p.pat, (p.side || []).filter(x => Parts.kindOf(x) === 'mod').map(x => x.id).join('+'), c.below, c.above, c.blk, c.cover, c.flat ? 1 : 0, c.len, c.fold === false ? 0 : 1].join('|');
   const core = (p, c) => p.hid || c && c.none ? '' : use(sprite(keyOf(p, c), () => obj(p, c), info(p).len));
