@@ -12,7 +12,7 @@ const Pow = (() => {
     const l = left(s); if (l <= 0 && !s.nav && !s.dk && !Sim.burning(s)) { s.pwd = 1; s.throttle = 0; return 'dead'; } if (l <= WARN && !s.pwW) { s.pwW = 1; return 'warn'; } return null;
   }
   // Танкер без нагляду команда садить раніше, ніж сядуть батареї
-  function fleet(w) { for (const m of w.fleet.slice()) if (isTk(m) && m.phase === 'fly' && !m.pwd && !w.ships.includes(m)) { if (!m.pe0) m.pe0 = w.t; if (w.t - m.pe0 > LIFE - WARN) { X.drop(m); X.say('Батареї танкера сідали: команда посадила його на Землю', 'good'); } } }
+  function fleet(w) { for (const m of w.fleet.slice()) if (isTk(m) && m.phase === 'fly' && !m.pwd && !w.ships.includes(m)) { if (!m.pe0) m.pe0 = w.t; const q = w.t - m.pe0; if (q > LIFE - .1 * WARN) X.land(m, m.pe0 + LIFE - WARN); else if (q > LIFE - WARN && !m.askH) X.ask(m); } }
   const ship = () => { const t = X.tst(); return t && /^flt:/.test(t) ? X.name(t) : null; };
   function hint(s) {
     const t = Math.max(0, left(s)), m = load(s); if (s.pwd) return ['Батареї сіли: двигуни й антени мовчать. Повітря повільно зніме танкер з орбіти', 1];
