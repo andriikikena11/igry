@@ -122,8 +122,9 @@ const Sim = (() => {
   const takeSpawned = () => spawned.splice(0);
   // Зміщення точки посадки від старту: вежа біля столу, майданчик за 900 м
   const siteOff = (u, e, n) => { const up = u, E = unit(cross([0, 1, 0], up)), N = cross(up, E); return unit(add(add(up, E, e / B.earth.R), N, n / B.earth.R)); };
+  const seaAt = u => hooks.water(Math.asin(clamp(u[1], -1, 1)) / DEG, Math.atan2(-u[2], u[0]) / DEG) > .5;
   function assign(s, x) { // куди сідати ступеню
-    s.tgt = null; if (x.ret === 'tower' && x.fins) { s.how = 'tower'; s.tgt = siteOff(x.padSite, -s.towerX, 0); s.hold = 34; } else if (x.ret === 'pad' || x.ret === 'tower') { s.how = 'pad'; s.tgt = siteOff(x.padSite, -900, 260); } else s.how = 'sea';
+    s.tgt = null; if (x.ret === 'tower' && x.fins) { s.how = 'tower'; s.tgt1 = siteOff(x.padSite, -s.towerX, 0); { let w = null; for (const D of [1600, 3000]) for (let i = 0; i < 8 && !w; i++) { const a = i * Math.PI / 4, u = siteOff(x.padSite, Math.cos(a) * D, Math.sin(a) * D); if (seaAt(u)) w = u; } s.tgt0 = w || siteOff(x.padSite, 700, 700); } s.tgt = s.tgt0; s.hold = 34; } else if (x.ret === 'pad' || x.ret === 'tower') { s.how = 'pad'; s.tgt = siteOff(x.padSite, -900, 260); } else s.how = 'sea';
     if (s.how !== 'sea') { const p = backPlan(s), y = cur(s), ve = y.isp * G0, can = ve * Math.log(mass(s) / Math.max(1, mass(s) - y.prop)); if (p && p.d * 1.15 + 1250 < can) { s.bs = 'back'; return; } s.how = 'sea'; s.hold = 0; s.tgt = null; s.far = 1; s.bs = 'coast'; }
     const c = JSON.parse(JSON.stringify(s)); c.ghost = 1; c.events = []; for (let i = 0; i < 1500 && c.phase === 'fly' && len(c.r) - B.earth.R > 300; i++) advance(c, 1); // Решітчасті стерна гасять бічну швидкість: ціль трохи ближче, щоб підходити майже прямовисно
     { let p = unit(c.r); const w = airspeed(s), q = unit(add(w, p, -dot(w, p))); if (s.fins) p = unit(add(p, q, -2500 / B.earth.R)); s.tgt = spaceToFixed(B.earth, p, c.t); }
@@ -140,7 +141,9 @@ const Sim = (() => {
     const b = B[s.body], x = cur(s), legs = (x && x.land) || (s.pay && s.pay.legs && s.si >= s.stages.length), chuteOk = (s.chute || s.cut) && sp < 11;
     if (s.glide && s.pay && s.pay.wings) { const sk = -dot(airspeed(s), unit(s.r)); if (sk < 5) sp = Math.max(.5, sk); }
     if (sp > (chuteOk ? 11 : s.kind === 'booster' ? 9 : 6)) return finish(s, 'Удар об поверхню: ' + (sp > 1000 ? (sp / 1000).toFixed(1) + ' км/с' : Math.round(sp) + ' м/с'));
+    if (s.kind === 'booster' && s.how === 'wet') return finish(s, sp < 14 ? 'М’яка посадка у воду: ступінь перекинувся й затонув. Вежа ціла' : 'Удар об воду: ступінь розбився. Вежа ціла');
     let off = null; if (s.kind === 'booster' && s.tgt) { const T = siteFrame(b, s.tgt, s.t), e = add(mul(unit(s.r), b.R), T.r, -1); off = [dot(e, T.east), dot(e, T.south)]; const lim = s.how === 'tower' ? [14, 14] : s.how === 'pad' ? [45, 45] : [27, 45]; const miss = Math.abs(off[0]) > lim[0] || Math.abs(off[1]) > lim[1]; if (miss && s.how === 'tower') return finish(s, 'Повз вежу на ' + Math.round(Math.hypot(...off)) + ' м: руки не впіймали'); if (miss && Sim_water(s.tgt, unit(s.r), s.t)) return finish(s, 'Повз платформу на ' + Math.round(Math.hypot(...off)) + ' м, ступінь у воді'); s.off = off; }
+    if (s.kind === 'ship' && s.mis && s.mis.ld === 2 && s.nav) return finish(s, 'Опора стала на камінь: апарат перекинувся');
     if (!legs && s.how !== 'tower' && s.kind) return finish(s, 'Торкнулися м’яко, але без опор апарат перекинувся');
     s.phase = 'landed'; (s.landed = s.landed || {})[s.body] = 1; s.throttle = 0; s.auto = false; s.nav = null; s.site = spaceToFixed(b, unit(s.r), s.t); s.nose = unit(s.r); s.angle = s.cmd = 90;
     say(s, s.kind === 'booster' ? s.name + (s.how === 'tower' ? ': вежа впіймала!' : ': посадка' + (s.how === 'pad' ? ' на майданчик!' : ' на платформу!')) : (s.vl = Math.round(sp * 10) / 10, 'Посадка! ') + b.name + ', ' + sp.toFixed(1) + ' м/с', 'good', { land: b.id });
@@ -152,7 +155,9 @@ const Sim = (() => {
   // Слабким верхнім ступеням потрібна крутіша дуга
   function loft(s) { if (s.kq) return s.kq; const n = s.stages[1]; let k = 1; if (n) { let m = s.pay ? s.pay.mass : 0; for (const x of s.stages.slice(1)) m += x.dry + x.prop; const q = n.vac / m / G0; k = q < .5 && s.twr0 < 1.3 ? .82 : q < .7 ? .9 : q < 1 ? .95 : 1; } return s.kq = clamp(Math.min(k, .8 + ((s.twr0 || 1.4) - 1.12) * 4), .75, 1) * (1 + clamp(((s.twr0 || 1.4) - 1.6) * .3, 0, .15)); }
   // Виведення: програма кута в атмосфері, далі термінальне наведення
-  function guide(s) {
+  function guide(s) { guide0(s); const q = s.mis; if (!q || !q.gnc || !s.auto || s.met < q.gnc || s.throttle <= 0) return; if (q.t0 === undefined) { q.t0 = s.met; q.sg = 1; q.fx = Math.random() < .5 ? 9 : 1e9; say(s, 'Датчик кута бреше: автопілот веде не туди. Беріть керування!', 'warn', { gnc: 1 }); }
+    const d = s.met - q.t0; if (d > q.fx) { q.gnc = 0; say(s, 'Запасний датчик узяв керування на себе. Летимо далі', 'good'); return; } const e = Math.min(70, d * 2.4); s.cmd = clamp(s.cmd - e, -60, 90); if (e > 52) { q.gnc = 0; const at = s.stages[s.si]; if (s.pay && s.pay.crew && s.pay.chute) { s.fails = s.fails || []; s.fails.push({ si: s.si, at: 0, kind: 'hard', q: 'gnc' }); if (at) at.prop = Math.min(at.prop, at.cap * .999); } else { s.boom = 1; finish(s, 'Ракета збилася з курсу, і система безпеки її підірвала'); } } }
+  function guide0(s) {
     const b = B[s.body], rm = len(s.r), alt = rm - b.R, f = frame(s), goal = b.R + s.target * 1000, x = cur(s), g = b.mu / (rm * rm), A = b.atm && !(b.id === 'mars' && s.si); // повітря Марса для важкого корабля майже не існує: злітаємо, як із Місяця
     s.mode = 'manual'; if (!x) { s.auto = false; return; }
     if (s.np && s.met > 8) { const h = unit(cross(s.np, f.up)), wn = dot(s.v, s.np), pn = dot(s.r, s.np); s.n = unit(add(s.np, h, clamp((wn + pn / 90) / 900, -.2, .2))); }
@@ -217,13 +222,16 @@ const Sim = (() => {
     const g = siteFrame(B.earth, s.tgt, s.tb), l = lambert(s.r, mul(g.up, B.earth.R + 2000), s.tb - s.t, mu, unit(cross(s.r, g.r))); if (!l) { s.bs = 'coast'; return; } const vg = add(l.v1, s.v, -1), m = len(vg), k = mass(s) * (1 - Math.exp(-1050 / (x.isp * G0)));
     const off = slew(s, unit(vg), 12, dt); s.throttle = off < 20 ? clamp(m / Math.max(.05, x.vac / mass(s)) / 1.2, .02, Math.min(1, 38 / (x.vac / mass(s)))) : 0; if (m < (s.hand ? 9 : 2.5) || s.hand && dot(s.v, s.r) < 0 && len(s.r) - B.earth.R < 72e3 || x.prop < k || (s.vm !== undefined && m > s.vm + 40)) { s.bs = 'coast'; s.throttle = 0; say(s, s.name + ': повертаємось до старту'); } if (s.throttle > 0) s.vm = Math.min(s.vm === undefined ? m : s.vm, m);
   }
+  const divert = s => { s.how = 'wet'; s.hold = 0; if (s.tgt0) s.tgt = s.tgt0; };
   function boosterGuide(s, dt) {
     const alt = len(s.r) - B.earth.R, va = airspeed(s), sp = len(va), up = unit(s.r), vd = -dot(va, up);
     if (s.bs === 'back') return boostback(s, dt); if (s.t < s.sepAt) { s.throttle = 0; return; }
+    // Імпульс повернення цілиться повз вежу, у бік моря. Лише після перевірки ступінь отримує дозвіл летіти до «рук»
+    if (s.how === 'tower' && s.tgt1 && !s.goC && vd > 0) { s.goC = 1; const q = s.mis || {}, w = q.ct || (q.rl ? 'не всі двигуни готові' : q.bad ? 'вежу пошкоджено' : ''); if (w) { divert(s); say(s, s.name + ': ловити не будемо, ' + w + '. Сідаємо у воду', 'warn', { nogo: 1 }); } else { s.tgt = s.tgt1; say(s, s.name + ': вежа й ступінь справні, дозвіл на ловлю є', 'note', { goc: 1 }); } }
     const m = mass(s), x = cur(s);
     if (s.bs === 'entry') { s.nose = unit(mul(va, -1)); s.throttle = clamp(32 / (x.vac / m), 0, 1); const keep = m * (1 - Math.exp(-820 / (x.isp * G0))); if (sp < 1500 || x.prop < keep || alt < 25000) { s.bs = 'fall'; s.throttle = 0; } return; }
     if (s.bs === 'coast') { slew(s, vd > 0 ? unit(mul(va, -1)) : unit(add(mul(va, -1), up, dot(va, up))), 6, .05); s.throttle = 0; if (vd > 0 && alt < 57000) { if (sp > 1350) { s.bs = 'entry'; say(s, s.name + ': гальмування перед атмосферою'); } else s.bs = 'fall'; } return; }
-    if (once(s, 'lb') && 0) return; const was = s.bs; landBurn(s, alt, dt); if (was !== 'burn' && s.bs === 'burn') say(s, s.name + ': посадковий імпульс');
+    if (once(s, 'lb') && 0) return; const was = s.bs; landBurn(s, alt, dt); if (was !== 'burn' && s.bs === 'burn') { say(s, s.name + ': посадковий імпульс'); if (s.mis && s.mis.rl && !s.ghost) { s.mis.rl = 0; x.vac *= .72; x.sl *= .72; say(s, s.name + ': один двигун не запустився!', 'warn'); } }
   }
 
   // ---- Поворот у просторі ----
@@ -362,7 +370,7 @@ const Sim = (() => {
 
   // Повертає {burn, until}: чи треба дрібний крок і до якого моменту можна рухатися за Кеплером
   function navTick(s, dt) {
-    const nv = s.nav, b = B[s.body], o = orbit(s); if (nv.do === 'land' && nv.st === 'deorbit' && b.atm && noFuel(s) && o.rp < b.R + b.entry + 15e3) nv.st = 'fall'; if (noFuel(s) && nv.st !== 'coast' && nv.st !== 'entry' && nv.st !== 'term') { stopNav(s, 'Паливо скінчилося, маневр не завершено', 'warn'); return {}; }
+    const nv = s.nav, b = B[s.body], o = orbit(s); if (nv.do === 'land' && !b.atm && s.mis && s.mis.ld === 1 && len(s.r) - b.R < 1500) { s.mis.ld = 2; say(s, 'Автопілот веде на каміння! Візьміть керування або сядьте осторонь', 'warn', { rock: 1 }); } if (nv.do === 'land' && nv.st === 'deorbit' && b.atm && noFuel(s) && o.rp < b.R + b.entry + 15e3) nv.st = 'fall'; if (noFuel(s) && nv.st !== 'coast' && nv.st !== 'entry' && nv.st !== 'term') { stopNav(s, 'Паливо скінчилося, маневр не завершено', 'warn'); return {}; }
     if (nv.do === 'go') {
       if (nv.st === 'wait') { const t0 = nv.tb - burnTime(s, nv.dv) / 2; if (s.t < t0 - .01) return { until: t0 }; nv.st = 'burn'; nv.min = undefined; nv.from = s.body; }
       if (nv.st === 'burn') {
@@ -473,7 +481,7 @@ const Sim = (() => {
     if (nv.st === 'near') {
       e.v = add(e.v, cross(mul(b.pole, prec(b, orbit(nv.T))), e.r)); // точка орбіти зміщується ще й через прецесію
       if (d < 1500 && len(add(e.v, s.v, -1)) < 12) while (s.pay && s.pay.id && cur(s) && !cur(s).pay && s.stages[s.stages.length - 1].pay) { separate(s); s.sepAt = s.t; }
-      if (d < 260) { const a = unit(e.v), up = unit(e.r), n = unit(cross(e.r, e.v)); s.dk = { T: nv.T, x: 5.5, y: -4, z: 180, vx: 0, vy: 0, vz: 0, auto: !nv.hand }; s.nav = null; s.mode = 'manual'; s.throttle = 0; say(s, 'До стикувального вузла 180 м'); return { burn: true }; }
+      if (d < 260) { const a = unit(e.v), up = unit(e.r), n = unit(cross(e.r, e.v)); s.dk = { T: nv.T, x: 5.5, y: -4, z: 180, vx: 0, vy: 0, vz: 0, auto: !nv.hand && !(s.mis && s.mis.dk) }; if (s.mis && s.mis.dk) { s.dk.no = s.t + 420; s.mis.dk = 0; say(s, 'Радар стикування відмовив. Ведіть корабель самі стрілками', 'warn'); } s.nav = null; s.mode = 'manual'; s.throttle = 0; say(s, 'До стикувального вузла 180 м'); return { burn: true }; }
       const aim = d - 200, a = accel(s), vm = Math.min(90, Math.max(1.5, Math.sqrt(2 * Math.min(.5, a * .5) * aim) * .8)), V = add(e.v, mul(D, 1 / d), vm), vg = add(V, s.v, -1), m = len(vg), off = m > .15 ? slew(s, unit(vg), 25, dt) : 0; s.throttle = m > .15 && off < 14 && a > 0 ? clamp(m / (a * Math.max(dt, .4)), 0, 1) : 0; return { burn: true };
     }
     return {};
@@ -582,7 +590,7 @@ const Sim = (() => {
     // назва, частка маси, площа на кг, горить, с
     const G = [['tankA', .2, .03, 26], ['eng', .3, .006, 9], ['tankB', .12, .036, 20], ['ring', .06, .06, 12], ['copv', .02, .02, 0], ['copv', .02, .02, 0]]; for (let i = 0; i < 12; i++) G.push(['pl', .02, .05 + rnd() * .12, i % 3 ? 5 + rnd() * 16 : 0]); if (s.hasFair) G.push(['fair', .03, .16, 0], ['fair', .03, .16, 0]);
     const sp = len(vN), v0 = gnd ? [0, 0, 0] : vN; if (gnd) s.v = add(airVel(b, s.r), [0, 0, 0]);
-    s.bk = { why, m0: M, t: 0, join: 0, ex: 1, P, f, gnd, alt, cap: 0, L: G.map((g, i) => { let d = unit([rnd() - .5, rnd() - .5, rnd() - .5]); if (gnd && dot(d, up) < .15) d = unit(add(d, up, .4 + Math.abs(dot(d, up)) * 1.4)); const u = (i ? 14 + rnd() * 62 : 4) * sc * (P > 200 ? 1 : .35); return { k: g[0], m: M * g[1], m0: M * g[1], a: g[2], M: /eng|copv/.test(g[0]) ? 2300 : 933, keep: .5, T: 500, p: i ? mul(d, 1 + rnd() * H * .2) : [0, 0, 0], v: i ? mul(d, u) : [0, 0, 0], sp: 1 + rnd() * 6, b: P > 200 || gnd && P > 20 ? g[3] : 0 }; }) };
+    s.bk = { why, m0: M, t: 0, join: 0, ex: 1, P, f, gnd, alt, cap: 0, L: G.map((g, i) => { let d = unit([rnd() - .5, rnd() - .5, rnd() - .5]); if (gnd && dot(d, up) < .15) d = unit(add(d, up, .4 + Math.abs(dot(d, up)) * 1.4)); const u = (i ? 14 + rnd() * 62 : 4) * sc * (P > 200 ? 1 : .35); return { divert, k: g[0], m: M * g[1], m0: M * g[1], a: g[2], M: /eng|copv/.test(g[0]) ? 2300 : 933, keep: .5, T: 500, p: i ? mul(d, 1 + rnd() * H * .2) : [0, 0, 0], v: i ? mul(d, u) : [0, 0, 0], sp: 1 + rnd() * 6, b: P > 200 || gnd && P > 20 ? g[3] : 0 }; }) };
     if (gnd) s.bk.L[0].v = [0, 0, 0]; s.nav = null; s.auto = false; s.throttle = 0; s.md = null; s.mq = 0; s.chute = false; say(s, why, 'boom', { blast: 1, P, f, gnd, h: H });
   }
   // Гравець не хоче чекати, доки впадуть уламки
