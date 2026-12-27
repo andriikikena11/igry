@@ -24,7 +24,7 @@ const Pow = (() => {
     const x = Sim.cur(s), P = s.pay; if (!g || !g.pay || !x || x.pay || !x.shield || !x.land || !P || P.id === 'tknose' || s.si < s.stages.length - 1 && s.stages.slice(s.si + 1).some(q => !q.pay)) { if (g && g.wng) g.wng.visible = false; return; }
     const o = s.phase === 'fly' && !s.bk ? Sim.orbit(s) : null, b = Space.B[s.body], top = b.R + (b.atm ? b.atm.top : 0), want = o && !Sim.burning(s) && !s.dk && !s.chute && Space.len(s.r) > top && (!o.closed || o.rp > top) && (P.crew || s.body !== 'earth' || s.met > DAY) ? 1 : 0, k0 = s.wk0 === undefined ? want : s.wk0, k = s.wk0 = k0 + Math.max(-dt / 5, Math.min(dt / 5, want - k0));
     if (k <= .001) { if (g.wng) g.wng.visible = false; return; }
-    if (!g.wng) { g.wng = new THREE.Group(); [1, -1].forEach(q => { const B = new Model.Bld(); B.wing(0, 0, 17, 3.6, 1); const m = B.mesh(); m.rotation.set(0, -q * Math.PI / 2, 0); m.position.set(x.dia * .33, 0, q * x.dia * .36); g.wng.add(m); }); g.wng.position.y = g.pay.position.y - 3; g.add(g.wng); }
+    if (!g.wng) { g.wng = new THREE.Group(); [1, -1].forEach(q => { const B = new Model.Bld(); B.wing(0, 0, 17, 3.6, 1); const m = B.mesh(); m.rotation.set(0, q > 0 ? 0 : Math.PI, 0); m.position.set(q * x.dia * .4, 0, x.dia * .22); g.wng.add(m); }); g.wng.position.y = g.pay.position.y - 3; g.add(g.wng); }
     g.wng.visible = true; g.wng.children.forEach(m => m.scale.x = Math.max(.02, k));
   }
   return { init: x => { X = x; }, isTk, ship, left, load, depot, limit, tick, fleet, hint, frame, LIFE };
