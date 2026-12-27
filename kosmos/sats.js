@@ -26,6 +26,9 @@ const Real = (() => {
   const LAND = [['moon', .674, 23.473, '«Аполлон-11», 1969'], ['moon', 20.19, 30.77, '«Аполлон-17», 1972'], ['moon', 38.32, -35, '«Луноход-1», 1970'], ['moon', -69.37, 32.32, '«Чандраян-3», 2023'], ['mars', 18.44, 77.45, '«Персеверанс», 2021'], ['mars', -4.59, 137.44, '«К’юріосіті», 2012'], ['mars', 22.27, -47.95, '«Вікінг-1», 1976'], ['venus', -7.5, -57, '«Венера-13», 1982'], ['titan', -10.6, 167.7, '«Гюйгенс», 2005']];
   // Еліптична орбіта від перигею
   function el(q, dh = 0) { const b = B[q.body], rp = b.R + (q.alt[0] + dh) * 1e3, ra = b.R + (q.alt[1] + dh) * 1e3, a = (rp + ra) / 2, c = Sim.ring(q.body, rp - b.R, q.inc, q.raan, q.u, T0); return { body: q.body, t: T0, r: c.r, v: mul(unit(c.v), Math.sqrt(b.mu * (2 / rp - 1 / a))) }; }
+  // Коли апарат справді літав: у минулому показуємо лише те, що вже було на орбіті
+  const Y = (y, m, d) => (Date.UTC(y, m - 1, d) - Date.UTC(2000, 0, 1, 12)) / 1000, FLY = { iss: [Y(1998, 11, 20)], tiangong: [Y(2021, 4, 29)], hubble: [Y(1990, 4, 24)], starlink: [Y(2019, 5, 24)], envisat: [Y(2002, 3, 1)], vanguard: [Y(1958, 3, 17)], gps: [Y(2018, 12, 23)], goes: [Y(2024, 6, 25)], lro: [Y(2009, 6, 23)], mro: [Y(2006, 3, 10)], juno: [Y(2016, 7, 5)], parker: [Y(2018, 8, 12)], jwst: [Y(2022, 1, 24)], v1: [Y(1981, 1, 1)], v2: [Y(1990, 1, 1)], nh: [Y(2008, 1, 1)], mir: [Y(1986, 2, 20), Y(2001, 3, 23)], skylab: [Y(1973, 5, 14), Y(1979, 7, 11)] };
+  const live = (q, t, real) => { const f = FLY[q.id]; return !f || t >= f[0] && (!f[1] || t < f[1] || !real && t >= T0); };
   const cache = {};
   function at(id, t, W) {
     const q = BY[id]; if (!q || W && W.gone && W.gone[id]) return null; let r, v, body = q.body; const base = { id, n: q.n, look: q.look, port: q.port };
@@ -33,6 +36,6 @@ const Real = (() => {
     if (q.l2) { const e = Sim.rel('earth', t); return Object.assign(base, { body, t, r: mul(e.r, 1.01), v: mul(e.v, 1.01), ax: unit(e.r) }); }
     const [lo, la, d, s] = q.esc, u = [Math.cos(la * DEG) * Math.cos(lo * DEG), Math.sin(la * DEG), -Math.cos(la * DEG) * Math.sin(lo * DEG)]; return Object.assign(base, { body, t, r: mul(u, d * AU + s * 1e3 * (t - T0)), v: mul(u, s * 1e3) });
   }
-  return { L, BY, LAND, at };
+  return { L, BY, LAND, at, live };
 })();
 if (typeof module !== 'undefined') module.exports = Real;

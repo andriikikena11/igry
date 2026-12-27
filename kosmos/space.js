@@ -52,7 +52,7 @@ const Space = (() => {
   for (const id of ids) {
     const b = B[id]; b.id = id; b.kids = ids.filter(k => B[k].p === id);
     if (!b.loc) b.loc = b.name;
-    b.tilt = b.tilt || 0; b.pole = [0, Math.cos(b.tilt * DEG), Math.sin(b.tilt * DEG)];
+    b.tilt = b.tilt || 0; b.pole = [0, Math.cos(b.tilt * DEG), Math.sin(b.tilt * DEG) * (id === 'earth' ? -1 : 1)]; // вісь Землі: 21 червня північ нахилена до Сонця, 21 грудня від нього
     if (!b.J2) b.J2 = 4e-4;
   }
   for (const id of ids) {
