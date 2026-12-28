@@ -39,7 +39,7 @@ const CrUI = (() => {
   function tpic(t) { const b = new Model.Bld(); Craft.look(b, { sky: 1 }, { p: tp(t) }); return shot(b.mesh(), .7, .3, 1.4, 170); }
   function all() { shelf(); stat(); pic(); $('crN').value = d.n; $('crU').hidden = !undo.length; }
   const push = () => { undo.push(JSON.stringify(d)); if (undo.length > 40) undo.shift(); };
-  function step(id, s) { const q = Craft.P[id], n = d.p[id] || 0; push(); const k = q.g === 'whl' ? (s > 0 ? (n ? Math.min(8, n + 2) : 6) : n > 4 ? n - 2 : 0) : n + s; Craft.put(d, id, k); if (q.one || q.g === 'whl' && !n) yaw = yaw; cb.fx(s > 0 ? 'snap' : 'pick'); all(); }
+  function step(id, s) { const q = Craft.P[id], n = d.p[id] || 0; push(); const k = q.g === 'whl' ? (s > 0 ? (q.trk ? 2 : n ? Math.min(8, n + 2) : 6) : !q.trk && n > 4 ? n - 2 : 0) : n + s; Craft.put(d, id, k); if (q.one || q.g === 'whl' && !n) yaw = yaw; cb.fx(s > 0 ? 'snap' : 'pick'); all(); }
   function open(x, o) { d = x && Craft.ok(x) ? clone(x) : { v: 1, n: 'Мій ровер', w: 'mars', p: {} }; if (!Craft.WD[d.w]) d.w = 'mars'; old = o || null; undo = []; tab = Craft.calc(d).F ? 'base' : 'base'; mode = 0; wide = 0; if (!$('crd').open) $('crd').showModal(); $('crM').textContent = 'У ракеті'; requestAnimationFrame(all); }
   function init(c) {
     cb = c; $('crT').onclick = e => { const b = e.target.closest('[data-g]'); if (b) { tab = b.dataset.g; shelf(); } }; $('crW').onclick = e => { const b = e.target.closest('[data-w]'); if (b) { d.w = b.dataset.w; shelf(); stat(); } };
