@@ -77,6 +77,7 @@ const Parts = (() => {
   M('mLas', 'Лазерний зв’язок', 53, 6, 'relay', 'у 10–100 разів більше даних, ніж радіо', { look: 'cam' }); M('mIR', 'Інфрачервона камера', 110, 12, 'photo', 'бачить тепло, пожежі й нічну Землю', { look: 'cam' }); M('mSar', 'Великий радар', 780, 34, 'radar', 'антена 12 м, знімає крізь хмари', { look: 'panel', num: 2, dia: 3.4 }); M('mLid', 'Лазерний висотомір', 46, 15, 'probe', 'міряє рельєф із точністю до метра', { look: 'cam' }); M('mMag', 'Магнітометр на штанзі', 22, 4, 'probe', 'магнітне поле планети', { look: 'boom' }); M('mPho', 'Фазована антена', 160, 7, 'net', 'тисячі променів одночасно', { look: 'panel', num: 2, dia: 2.2 });
   const NOCAP = /^(cpu|bat|gyr|star|tx|rdt)$/; // службові системи: клієнтам їх не продають
   const CATS = [['tank', 'Баки'], ['eng', 'Двигуни'], ['solid', 'Прискорювачі'], ['frame', 'Каркас'], ['land', 'Посадка'], ['crew', 'Кабіни'], ['sat', 'Супутники'], ['mod', 'Свій супутник']];
+  add('craft', { cat: 'xm', kind: 'pay', look: 'craft', dia: 2, len: 2, m: 300, c: 20, caps: ['land'], n: 'Мій апарат', t: 'зібрано руками' });
   const PAY = Object.fromEntries(Object.values(CAT).filter(p => p.kind === 'pay').map(p => [p.id, p]));
   // Матеріали: ціна, маса конструкції, ризик відмови
   const QUAL = { cheap: { n: 'Дешеві', c: .78, m: 1.08, r: 2.6 }, std: { n: 'Стандартні', c: 1, m: 1, r: 1 }, prem: { n: 'Титан і карбон', c: 1.35, m: .92, r: .5 } };
@@ -94,7 +95,7 @@ const Parts = (() => {
 
   // Екземпляр деталі: {id, dia?, len?, n?, side?:[{id,n,stack?}]}
   function info(p, q = QUAL.std) {
-    if (CAT[p.id] && CAT[p.id].pre && !p.pm) p = Object.assign({}, CAT[p.id].pre, p); const c = CAT[p.id], dia = p.dia || c.dia, len = p.len || c.len; if (!c) return null; const o = { c, kind: c.kind, dia, len, m: c.m || 0, prop: 0, cost: c.c || 0 };
+    if (CAT[p.id] && CAT[p.id].pre && !p.pm) p = Object.assign({}, CAT[p.id].pre, p); const c = p.cr ? Craft.cat(p.cr) : CAT[p.id], dia = p.dia || c.dia, len = p.len || c.len; if (!c) return null; const o = { c, kind: c.kind, dia, len, m: c.m || 0, prop: 0, cost: c.c || 0 };
     if (c.kind === 'tank') { const z = p.pm ? len / p.l0 * (dia / p.d0) ** 2 : 0; o.d2 = p.d2 ? p.d2 * dia / p.d0 : 0; o.prop = z ? p.pm * 1e3 * z : vol(dia, len, c.f) * 1e3; const dry = z ? p.dm * 1e3 * z : o.prop * FUEL[c.f].k + 30 * dia * dia + 20; const h1 = HULL[hullOf(p)], h0 = HULL[hull0(p)], hu = { k: h1.k / h0.k, c: h1.c / h0.c }; o.m = dry * q.m * hu.k; o.cost = dry / 1e3 * .28 * q.c * hu.c + o.prop * (typeof Price !== 'undefined' ? Price.FP[c.f] : 8e-7) + .05; }
     if (c.kind === 'eng') { const e = ENG[c.eng], n = p.n || c.count; o.n = n; o.e = e; o.len = nozz(e); o.m = e.m * 1e3 * n; o.cost = e.c * n * (q.c * .5 + .5); o.need = n > 1 ? Math.sqrt(n * 1.12) * e.d * (n > 8 ? .98 : 1.02) : e.d; }
     if (c.kind === 'solid') { o.m = c.dry * 1e3; o.prop = c.prop * 1e3; }
@@ -126,7 +127,7 @@ const Parts = (() => {
     const top = segs[0] || [], real = !!d.real, P = { id: null, n: '', mass: 0, total: 0, cost: 0, caps: [], count: 0, crew: 0, chute: 0, legs: 0, shield: 0, look: null, inc: 0, dia: 0, len: 0, mods: [], items: [] }; let eng = null, fair = null, bus = 0, pow = 0;
     segs.forEach((g, gi) => g.forEach(p => { const i = info(p, q), c = i.c; if (c.kind === 'fair') { fair = { plain: p.plain, dia: i.dia, mass: i.m, len: i.len, cost: i.cost }; return; }
       const mods = (p.side || []).filter(x => kindOf(x) === 'mod'); mods.forEach(x => { const C = CAT[x.id]; P.mass += C.m; P.cost += C.c; P.mods.push(x.id); if (C.cap === 'pow') pow++; else if (!P.caps.includes(C.cap)) P.caps.push(C.cap); });
-      if (!isPay(c.kind)) return; P.cost += i.cost; P.items.push({ id: p.id, dia: i.dia, len: i.len, look: c.look, kind: c.kind, mods: mods.map(x => x.id), coat: p.coat, wrap: p.wrap }); P.dia = Math.max(P.dia, i.dia); P.len += i.len;
+      if (!isPay(c.kind)) return; P.cost += i.cost; P.items.push({ id: p.id, dia: i.dia, len: i.len, look: c.look, kind: c.kind, mods: mods.map(x => x.id), coat: p.coat, wrap: p.wrap, cr: p.cr }); if (p.cr) { P.cr = p.cr; P.sd = c.sd; P.vt = c.vt; } P.dia = Math.max(P.dia, i.dia); P.len += i.len;
       if (c.kind === 'bus') { bus++; P.mass += c.m; P.id = P.id || 'own'; P.n = P.n || 'Власний супутник'; P.look = P.look || 'bus'; }
       if (c.kind === 'mod') { P.mass += c.m; P.mods.push(p.id); if (c.cap === 'pow') pow++; else if (!P.caps.includes(c.cap)) P.caps.push(c.cap); }
       if (c.kind === 'sprop') { eng = eng || { prop: 0, vac: 0, isp: 318 }; { const w = eng.prop + c.prop; eng.isp = (eng.isp * eng.prop + (c.isp || 318) * c.prop) / w; } eng.prop += c.prop; eng.vac += c.vac; P.mass += c.m; }
@@ -149,7 +150,7 @@ const Parts = (() => {
   // З чого складається вантаж: кожен супутник окремо, знизу вгору. left — скільки ще на борту
   function units(p) {
     const L = p.items && p.items.length ? p.items.slice().reverse() : [{ id: p.id, look: p.look, dia: p.dia || 2, len: 3, kind: 'pay' }], U = []; let bus = null;
-    for (const it of L) { const c = CAT[it.id] || {}, n = c.bay || c.count || 1, mm = (c.m || 0) + (it.mods || []).reduce((a, m) => a + (CAT[m].m || 0), 0) - (c.eng ? c.eng[0] * 1e3 : 0); if (it.kind && it.kind !== 'pay') { if (bus) { bus.its.push(it); bus.m += mm; } else U.push(bus = { its: [it], i: 0, n: 1, m: mm }); continue; } bus = null; for (let i = 0; i < n; i++) U.push({ its: [it], i, n, m: c.bay ? 300 : mm / n, bay: c.bay ? 1 : 0 }); }
+    for (const it of L) { const c = it.cr ? Craft.cat(it.cr) : CAT[it.id] || {}, n = c.bay || c.count || 1, mm = (c.m || 0) + (it.mods || []).reduce((a, m) => a + (CAT[m].m || 0), 0) - (c.eng ? c.eng[0] * 1e3 : 0); if (it.kind && it.kind !== 'pay') { if (bus) { bus.its.push(it); bus.m += mm; } else U.push(bus = { its: [it], i: 0, n: 1, m: mm }); continue; } bus = null; for (let i = 0; i < n; i++) U.push({ its: [it], i, n, m: c.bay ? 300 : mm / n, bay: c.bay ? 1 : 0 }); }
     return { L, U };
   }
   const refuelable = x => x.dia >= 5 && /^(ch4|nh)$/.test((ENG[x.eng] || {}).f);

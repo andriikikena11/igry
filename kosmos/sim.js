@@ -202,7 +202,7 @@ const Sim = (() => {
     if ((s.chute || s.cut) && s.r) { const va = airspeed(s), vk = -dot(va, unit(s.r)), hz = Math.sqrt(Math.max(0, dot(va, va) - vk * vk)); if (hz < 25) sp = Math.min(sp, Math.max(1, vk)); }
     const b = B[s.body], x = cur(s), legs = (x && x.land) || (s.pay && s.pay.legs && s.si >= s.stages.length), chuteOk = (s.chute || s.cut) && sp < 11;
     if (s.glide && s.pay && s.pay.wings) { const va = airspeed(s), sk = -dot(va, unit(s.r)), hv = Math.sqrt(Math.max(0, dot(va, va) - sk * sk)); if (sk < 5 && hv < 135 && s.gear) { s.roll = hv; s.vt = Math.round(hv); s.vl = Math.round(Math.max(.3, sk) * 10) / 10; s.site = spaceToFixed(b, unit(s.r), s.t); s.q = s.heat = 0; say(s, `Дотик! ${s.vt} м/с, гальмівний парашут`, 'good'); return; } sp = Math.max(sp, sk); }
-    if (sp > (chuteOk ? 11 : s.kind === 'booster' ? 9 : 6)) return finish(s, 'Удар об поверхню: ' + (sp > 1000 ? (sp / 1000).toFixed(1) + ' км/с' : Math.round(sp) + ' м/с'));
+    if (sp > Math.max(chuteOk ? 11 : s.kind === 'booster' ? 9 : 6, s.pay && s.pay.vt && s.si >= s.stages.length - 1 ? s.pay.vt : 0)) return finish(s, 'Удар об поверхню: ' + (sp > 1000 ? (sp / 1000).toFixed(1) + ' км/с' : Math.round(sp) + ' м/с'));
     if (s.kind === 'booster' && s.how === 'wet') return finish(s, sp < 14 ? 'М’яка посадка у воду: ступінь перекинувся й затонув. Вежа ціла' : 'Удар об воду: ступінь розбився. Вежа ціла');
     let off = null; if (s.kind === 'booster' && s.tgt) { const T = siteFrame(b, s.tgt, s.t), e = add(mul(unit(s.r), b.R), T.r, -1); off = [dot(e, T.east), dot(e, T.south)]; const lim = s.how === 'tower' ? [14, 14] : s.how === 'pad' ? [45, 45] : [27, 45]; const miss = Math.abs(off[0]) > lim[0] || Math.abs(off[1]) > lim[1]; if (miss && s.how === 'tower') return finish(s, 'Повз вежу на ' + Math.round(Math.hypot(...off)) + ' м: руки не впіймали'); if (miss && Sim_water(s.tgt, unit(s.r), s.t)) return finish(s, 'Повз платформу на ' + Math.round(Math.hypot(...off)) + ' м, ступінь у воді'); s.off = off; }
     if (s.kind === 'ship' && s.mis && s.mis.ld === 2 && s.nav) return finish(s, 'Опора стала на камінь: апарат перекинувся');
@@ -275,7 +275,7 @@ const Sim = (() => {
     s.throttle = clamp(acc / (sp > 3 ? 1 : Math.max(.3, dot(s.nose, up))) / aM, 0, 1);
   }
   function stopHeight(s, b, h, v, c, m, a) {
-    const x = cur(s), dia = Math.max(x ? x.dia : 0, s.pay && s.pay.shield ? 4.2 : 1.5), CA = 1.25 * Math.PI * dia * dia / 4 * .8 + (s.chute ? s.pay.chute : 0);
+    const x = cur(s), dia = Math.max(x ? x.dia : 0, s.pay && s.pay.shield ? s.pay.sd || 4.2 : 1.5), CA = 1.25 * Math.PI * dia * dia / 4 * .8 + (s.chute ? s.pay.chute : 0);
     let w = v * c, x2 = Math.sqrt(Math.max(0, v * v - w * w)); const r0 = b.R + h, g = b.mu / r0 ** 2;
     for (let i = 0; i < 900 && v > 1 && h > -50; i++) { const dt = Math.max(.1, Math.min(1, v / a / 25)), d = (a + .5 * rho(b, h) * v * v * CA / m) / v * dt; w += (g - x2 * x2 / r0) * dt - w * d; x2 -= x2 * d; v = Math.hypot(w, x2); h -= w * dt; if (w < 0) break; } return h;
   }
@@ -732,7 +732,7 @@ const Sim = (() => {
     if (s.phase !== 'fly') return; if (s.om || cur(s) && (cur(s).ec || cur(s).dead || cur(s).b && (cur(s).b.ec || cur(s).b.pj))) twist(s, nose0, dt);
     if (s.chute && b.atm) { const w = s.wnd && wind(s, s.r), va = w ? add(airspeed(s), w, -1) : airspeed(s); if (len(va) > 2) { const k = Math.min(1, dt * 1.2); s.chN = unit(add(mul(s.chN || s.nose, 1 - k), unit(va), -k)); s.nose = s.chN; } } else if (s.chN) s.chN = null; // купол летить разом із вітром і тягне проти потоку повітря, тож капсула висить рівно
     s.angle = angleOf(s, s.nose); if (s.mode !== 'manual') s.cmd = s.angle;
-    const x = cur(s), P0 = power(s, press(b, alt0)), m0 = mass(s), u = s.nose, dia = Math.max(x ? x.dia : 0, s.hasFair ? s.fair.dia : 0, s.pay && s.pay.crew ? 4.6 : s.pay && s.pay.shield ? 4.2 : 1.5), L = s.stages.slice(s.si).reduce((a, y) => a + y.len, 4), A = Math.PI * dia * dia / 4;
+    const x = cur(s), P0 = power(s, press(b, alt0)), m0 = mass(s), u = s.nose, dia = Math.max(x ? x.dia : 0, s.hasFair ? s.fair.dia : 0, s.pay && s.pay.crew ? 4.6 : s.pay && s.pay.shield ? s.pay.sd || 4.2 : 1.5), L = s.stages.slice(s.si).reduce((a, y) => a + y.len, 4), A = Math.PI * dia * dia / 4;
     // Широке сопло біля землі: повітря заходить усередину, потік відривається від стінок і трясе сопло, доки воно не лусне
     if (x && !x.vb && !x.pay && !x.solid && x.prop > 0 && s.throttle > 0 && !(x.air && x.b) && !s.ghost) { const E = Parts.ENG[x.eng]; if (E && E.v && E.sl < E.vac * .5 && press(b, alt0) > .3) { x.vs = (x.vs || 0) + dt; if (x.vs > .4 && !x.vw) { x.vw = 1; say(s, 'Сопло для космосу трясе: біля землі тиск повітря відриває потік від стінок', 'warn'); } if (x.vs > 4) { x.vb = 1; x.vac *= .3; x.sl *= .1; say(s, 'Сопло зруйноване: цей двигун не для старту біля землі', 'warn', { fault: x.eng }); } } }
     const flow = P0.f + P0.fb * (x && x.b ? x.b.n : 0), k = P0.T > 0; let drag0 = 0; const snd = sound(b, alt0);
