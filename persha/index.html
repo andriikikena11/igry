@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Перша особа"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#fbf1cf">
+<title>Перша особа</title>
+<meta name="claude:search" content="Мобільний геополітичний симулятор українською: очольте будь-яку з 257 країн і територій. Справжні парламенти, партії, закони, податки, компанії, союзи та вимоги до вступу. Власні закони, вето, вотуми довіри, медіа, протести, шлях від диктатури до демократії, війни по областях, карта з рельєфом і річками. Один, онлайн або кілька гравців на одному телефоні.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Перша особа"><meta name="robots" content="noindex"><link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="map" aria-label="Карта світу"></canvas>
+<header id="hud" hidden></header>
+<div id="toasts" aria-live="polite"></div>
+<div id="tools" hidden></div>
+<div id="legend" hidden></div>
+<footer id="dock" hidden><div id="time"></div><nav id="nav"></nav></footer>
+<div id="cmd" hidden></div>
+<section id="sheet" hidden><div id="shead"></div><div id="sbody"></div></section>
+<div id="modal" hidden></div>
+<p id="boot">Завантажую карту світу…</p>
+<script src="world.js"></script><script src="prov.js"></script><script src="content.js"></script><script src="situation.js"></script><script src="states.js"></script><script src="companies.js"></script><script src="geo.js"></script><script src="orgs.js"></script><script src="engine.js"></script><script src="theater.js"></script><script src="industry.js"></script><script src="peace.js"></script><script src="opp.js"></script><script src="politics.js"></script><script src="reform.js"></script><script src="justice.js"></script><script src="people.js"></script><script src="process.js"></script><script src="laws.js"></script><script src="nacl.min.js"></script><script src="relay.js"></script><script src="net.js"></script><script src="water.js"></script><script src="map.js"></script><script src="ui.js"></script>
+<script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready).then(()=>{const t=document.createElement("div");t.className="toast ok";t.textContent="Гру збережено на телефоні: працює й без інтернету.";if(!localStorage.getItem("persha.off")){localStorage.setItem("persha.off",1);document.getElementById("toasts").prepend(t);setTimeout(()=>t.remove(),6000)}}).catch(()=>{})</script></body></html>
