@@ -129,3 +129,4 @@ body[data-mp="1"] #toasts{top:calc(var(--hh,103px) + 10px)}
 .sw1{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:7px}.mh button.on{background:var(--acc);color:var(--on)}
 .alr{pointer-events:auto;text-align:left;width:100%;min-height:48px;display:block}.alr small{display:block;font-weight:400}
 .doc .li .btn.mini{width:auto;flex:none;margin:0}.doc .row .btn.mini{flex:1 1 auto;margin:0;padding-left:10px;padding-right:10px;text-align:center}.doc .blk .row{gap:6px}#sbody .btn small{display:block;font-weight:400}
+.lsr{padding:10px 0;border-bottom:1px solid var(--line)}.lsr small{display:block;color:var(--mu,inherit);opacity:.8}.lsr .tabs{margin:8px 0 0}details.more{margin:12px 0}details.more summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}details.more summary::after{content:'+';margin-left:auto;font-size:22px}details.more[open] summary::after{content:'−'}
