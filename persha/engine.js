@@ -307,7 +307,7 @@ function monthWorld(){fxWorld();W.oil=cl(W.oil+rnd(-5,5)+((W.horm?98:72)-W.oil)*
 const setTimeout0=()=>{W.dirty=1};
 function tick(){const on=!!W.hum;if(!on&&(W.over||W.ev))return;W.day++;W.pub=1;forceDay();if(W.un.some(u=>u.path.length)||W.wars.some(w=>w.u))theaterDay();if(W.day%7==0)[...W.wars].forEach(w=>W.wars.includes(w)&&!w.done&&warWeek(w));if(W.dirty){W.dirty=0;unitsClean()}W.pub=0;if(!on&&W.over)return;
  if(W.day%30==0){W.pub=1;monthWorld();forceMonth();trWorld();bsMonth();tzMonth();unitsClean();W.pub=0}
- for(const h of humans())as(h,()=>{if(W.over)return;if(W.op&&!(W.ev&&W.ev.t=='victory'))oppDay();lawDay();amDay();trDay();if(!W.op){pzDay();prDay();opDay();cnDay();typeof moDay!='undefined'&&moDay();apDay();agDay()}if(W.day%30==0){monthPlayer();if(!W.un.some(u=>u.c==h))peaceUnits(h)}if(W.over)return;if(on&&W.ev){W.evd=(W.evd||0)+1}
+ for(const h of humans())as(h,()=>{if(W.over)return;if(W.op&&!(W.ev&&W.ev.t=='victory'))oppDay();lawDay();amDay();trDay();if(!W.op){pzDay();prDay();opDay();cnDay();typeof moDay!='undefined'&&(moDay(),moFoeDay());apDay();agDay()}if(W.day%30==0){monthPlayer();if(!W.un.some(u=>u.c==h))peaceUnits(h)}if(W.over)return;if(on&&W.ev){W.evd=(W.evd||0)+1}
   if(!W.op&&(W.day%30==15&&rnd()<.4||W.q&&W.q.length&&!W.ev))offer()})}
 // старі збереження
 function remapP(v){const M=PMAP[v].split(',').map(x=>parseInt(x,36)),I={};M.forEach((o,i)=>(I[o]=I[o]||[]).push(i));const one=o=>{const L=I[o];return L?L.reduce((a,b)=>PROV[b].w>PROV[a].w?b:a):undefined},all=q=>{const r={};for(const k in q||{})for(const i of I[k]||[])r[i]=q[k];return r};
