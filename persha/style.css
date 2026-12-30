@@ -145,3 +145,5 @@ body[data-mp="1"] #toasts{top:calc(var(--hh,103px) + 10px);bottom:auto}
 #pick{position:fixed;inset:0;z-index:11;background:#1a1408a6;display:grid;place-items:center;padding:16px}#pick[hidden]{display:none}#pick .doc{width:100%}
 
 #cfx{position:fixed;top:calc(var(--hh,103px) - 6px);left:12px;z-index:12;display:flex;flex-direction:column;gap:4px;pointer-events:none}#cfx span{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:4px 10px;font-weight:700;font-size:14px;box-shadow:0 2px 8px #0002;align-self:flex-start}.xh{margin:14px 0 2px;color:var(--mut);font-size:15px}
+
+.rf{display:block;font-weight:500;font-size:13px;color:var(--mut);font-family:"Sofia Sans",system-ui,sans-serif;line-height:1.2;white-space:nowrap}.kv.kv1 .rf,.li .rf{text-align:right}.kv1>div{align-items:flex-start}#cvq{width:100%;margin:6px 0}
