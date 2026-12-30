@@ -70,7 +70,7 @@ function need(i){const a=lo(i),me=a==W.me,c=C(a)||C(PROV[i].c),d=D_(a),pc=c.gdp*
  r.lg=10+_LG[i]*.62+(q.infra||50)*.26;r.jb=96-(me?P().un:c.un)*2.6+noi(i,'jb')*.9-(PROV[i].k?-3:3);r.md=8+(q.health||50)*.9+noi(i,'md')*.7+(PROV[i].k?5:0);r.ed=8+(q.edu||50)*.9+noi(i,'ed')*.6+(PROV[i].k?5:0);
  r.wt=cl((lp-2.7)*44+22,12,95)+noi(i,'wt')*.6;r.hs=34+(q.soc||50)*.36+lp*3+noi(i,'hs');r.ec=20+(q.eco||50)*.7-Math.min(16,((g.t.c||0))/900)+noi(i,'ec')*.6;
  if(me){const x=(W.rgx||{})[i];if(x)for(const k in x)r[k]=(r[k]||0)+x[k]}
- if(ctl(i)!=a){for(const k in r)r[k]*=.6}for(const k in r)r[k]=Math.round(cl(r[k],2,99));return r}
+ if(ctl(i)!=a){for(const k in r)r[k]*=.6}{const z=W.dm&&W.dm[i],q=W.rad?radOf(i):0;if(z){const m=1-z.v/170;for(const k of z.t=='en'?['el','wt','hs']:z.t=='road'?['lg','jb']:z.t=='eco'?['jb','ec']:z.t=='n'?['el','lg','jb','md','ed','wt','hs']:['lg'])r[k]*=m}if(q>3)for(const k in r)r[k]*=1-Math.min(.9,q/110)}for(const k in r)r[k]=Math.round(cl(r[k],2,99));return r}
 const needAv=r=>Object.values(r).reduce((s,x)=>s+x,0)/ND.length;
 const mineS=()=>{const L=REGP[W.me];return P().dep&&L&&L.length?L:null},myC=i=>{const L=mineS();return L?L.includes(i):ctl(i)==W.me};
 const myP=()=>mineS()||provsOf(W.me).filter(i=>ctl(i)==W.me);
