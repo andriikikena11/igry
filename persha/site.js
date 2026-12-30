@@ -10,7 +10,7 @@ const rkMon=o=>{const w=o.w||[o.p];return w.reduce((s,x)=>s+RK[rkOf(x)][2],0)/w.
 const _wkS=wkStart;wkStart=function(k,s,f,yr){const n=(W.bd||[]).length,r=_wkS(k,s,f,yr);if(r.ok&&W.bd.length>n){const o=W.bd[W.bd.length-1],b=P().bsf||{};if(rkL(o.w||[o.p])){o.sh=b.sh?1:0;o.ins=b.ins?1:0}}return r};
 // інвестори й концесії бояться фронту
 const _bid=bidMake;bidMake=function(o){const L=_bid(o),lv=rkL(o.w||[o.p]);return lv>1&&!o.ins?L.slice(0,lv==3?0:1):L};
-function siteMonth(){const p=P();for(const o of[...(W.bd||[])]){if(o.st=='bid')continue;const w=o.w||[o.p],lv=rkL(w);
+function siteMonth(){const p=P();typeof rdMonth!='undefined'&&rdMonth();for(const o of[...(W.bd||[])]){if(o.st=='bid')continue;const w=o.w||[o.p],lv=rkL(w);
   // земля втрачена: об'єкт у чужих руках
   if(w.every(i=>ctl(i)!=W.me&&!myC(i))){if(!o.lst){o.lst=W.day;news('Об’єкт опинився в руках ворога: '+o.n+'.',2,W.me)}continue}if(o.lst){o.lst=0;o.h=Math.min(o.h||60,rnd(20,60));news('Повернули об’єкт: '+o.n+'. Потрібен ремонт.',1,W.me)}
   if(!lv||rnd()>rkMon(o))continue;const v=rnd(12,48)*(o.sh?.6:1),by=(warsWith(W.me).map(x=>x.A.includes(W.me)?x.D[0]:x.A[0]))[0];

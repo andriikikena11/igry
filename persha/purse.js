@@ -4,7 +4,7 @@ const grWar=()=>warsWith(W.me).some(w=>!w.air);
 // платня одного тисячного підрозділу на рік, млрд
 const prP=()=>P().gdp/P().pop/1000*(grWar()?4.5:.8);
 function xcList(){const p=P(),me=W.me,t=C(me).tl,q=W.tlp||{},pc=p.gdp/p.pop,r=W.pr,L=[],A=(k,n,d,v,go)=>v>1e-5&&L.push({k,n,d,v,go});
- if(r&&(r.a!=null||r.m||r.mob)){const pay=p.w[0]*prP()*PAYL[r.m][1],st=(p.w[0]-(r.w0??p.w[0]))*prC();A('pay','Надбавка військовим '+PAYL[r.m][0].replace(/\D+/g,'')+'%','Для '+nfE(p.w[0]*1000)+' людей',pay,'sub:army:force');if(Math.abs(st)>1e-5)L.push({k:'st',n:st>0?'Нові військові':'Менше військових',d:'Платня, їжа, форма, навчання',v:st,go:'sub:army:force'})}
+ if(r&&(r.a!=null||r.m||r.mob&&!r.mb)){const pay=p.w[0]*prP()*PAYL[r.m][1],st=(p.w[0]-(r.w0??p.w[0]))*prC();A('pay','Надбавка військовим '+PAYL[r.m][0].replace(/\D+/g,'')+'%','Для '+nfE(p.w[0]*1000)+' людей',pay,'sub:army:force');if(Math.abs(st)>1e-5)L.push({k:'st',n:st>0?'Нові військові':'Менше військових',d:'Платня, їжа, форма, навчання',v:st,go:'sub:army:force'})}
  if(p.bsx>0)A('bs','Бази за кордоном','Понад звичне',p.bsx,'sub:army:bas');if(p.ocx>0)A('oc','Зайняті землі','Залога, лікарні, порядок',p.ocx,'sub:army:op');
  if(p.fg)A('fg','Платня іноземцям',nfE(fgN(me)*1000)+' осіб',FG0[me]&&p.fg.m==1&&p.fg.py==1?Math.max(0,fgCost()-FG0C()):fgCost(),'fgo');
  if(q.care)A('care','Догляд за пораненими','Протези, лікування, житло',p.gdp*.0016,'sub:army:tl');
