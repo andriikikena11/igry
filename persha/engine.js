@@ -36,7 +36,7 @@ function news(t,imp=0,cc){if(W.pub&&W.hum){for(const h in W.hum)if(h!=W.me){cons
 const yes=m=>({ok:true,m}),no=m=>({ok:false,m});
 const hook={}; // екран підписується: news, event, end, vote
 // кілька гравців: особистий стан кожного лежить окремо, as(країна, дія) підставляє його на час дії
-const CTX=['laws','tech','rs','rp','pj','arm','cool','hist','used','q','ev','prop','stat','score','over','bt','bs','cut','rec','cand','news','diff','op','conf','prom','cn','laws0','cl','pnet','bq','ins','ap','nm','ag','agi','dg','av','ol','pw','dirt','dipr','bz','sm','smi','bzl','gnn','mand','bd','bi','am','amq','lw','rgx','mtl','io','tn','tnn','pbs','pz','pzn','pr','pn','cnl','wpr','wrf','tlp','opl','ofe'];
+const CTX=['laws','tech','rs','rp','pj','arm','cool','hist','used','q','ev','prop','stat','score','over','bt','bs','cut','rec','cand','news','diff','op','conf','prom','cn','laws0','cl','pnet','bq','ins','ap','nm','ag','agi','dg','av','ol','pw','dirt','dipr','bz','bzc','sm','smi','bzl','gnn','mand','bd','bi','am','amq','lw','rgx','mtl','io','tn','tnn','pbs','pz','pzn','pr','pn','cnl','wpr','wrf','tlp','opl','ofe'];
 const ctxSave=a=>{const o={};CTX.forEach(k=>o[k]=W[k]);W.ctx[a]=o},ctxLoad=a=>{const o=W.ctx[a]||{};CTX.forEach(k=>W[k]=o[k])};
 function as(a,f){if(!W.hum||a==W.me)return f();const o=W.me;ctxSave(o);ctxLoad(a);W.me=a;try{return f()}finally{ctxSave(a);ctxLoad(o);W.me=o}}
 const humans=()=>W.hum?Object.keys(W.hum):[W.me];
