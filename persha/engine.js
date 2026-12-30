@@ -36,7 +36,7 @@ function news(t,imp=0,cc){if(W.pub&&W.hum){for(const h in W.hum)if(h!=W.me){cons
 const yes=m=>({ok:true,m}),no=m=>({ok:false,m});
 const hook={}; // екран підписується: news, event, end, vote
 // кілька гравців: особистий стан кожного лежить окремо, as(країна, дія) підставляє його на час дії
-const CTX=['laws','tech','rs','rp','pj','arm','cool','hist','used','q','ev','prop','stat','score','over','bt','bs','cut','rec','cand','news','diff','op','conf','prom','cn','laws0','cl','pnet','bq','ins','ap','nm','ag','agi','dg','av','ol','pw','dirt','dipr','bz','sm','smi','bzl','gnn','mand','bd','bi','am','amq','lw','rgx','mtl','io','tn','tnn','pbs','pz','pzn','pr','pn','cnl','wpr','wrf','tlp'];
+const CTX=['laws','tech','rs','rp','pj','arm','cool','hist','used','q','ev','prop','stat','score','over','bt','bs','cut','rec','cand','news','diff','op','conf','prom','cn','laws0','cl','pnet','bq','ins','ap','nm','ag','agi','dg','av','ol','pw','dirt','dipr','bz','sm','smi','bzl','gnn','mand','bd','bi','am','amq','lw','rgx','mtl','io','tn','tnn','pbs','pz','pzn','pr','pn','cnl','wpr','wrf','tlp','opl','ofe'];
 const ctxSave=a=>{const o={};CTX.forEach(k=>o[k]=W[k]);W.ctx[a]=o},ctxLoad=a=>{const o=W.ctx[a]||{};CTX.forEach(k=>W[k]=o[k])};
 function as(a,f){if(!W.hum||a==W.me)return f();const o=W.me;ctxSave(o);ctxLoad(a);W.me=a;try{return f()}finally{ctxSave(a);ctxLoad(o);W.me=o}}
 const humans=()=>W.hum?Object.keys(W.hum):[W.me];
@@ -85,7 +85,7 @@ function budget(){const p=P(),s=ST[W.me],e=eff(),b={};let rev=0,r0=0;
  const d=p.debt/p.gdp,ir=cl(1.6+Math.min(d,1)*1.1+Math.max(0,d-Math.max(.9,s.db/100+.08))*5+(p.rate-3)*.12+(100-p.st)*.012+(p.dflt?3:0),1,24);
  b.int=p.debt*ir/100*.62;b.ir=ir;let exp=0;for(const[k]of SPEND){b['s_'+k]=p.gdp*p.sp[k]/100;exp+=b['s_'+k]}
  b.mil=p.gdp*p.mil/100;b.lawx=p.gdp*e.x;let aid=0;if(warsWith(W.me).length)for(const a of alive())if(a!=W.me&&rel(a,W.me)>32&&warsWith(W.me).some(w=>w.D[0]==W.me)&&C(a).gdp>p.gdp*.3)aid+=C(a).gdp*.0014;
- b.aid=Math.min(aid,p.gdp*.16);b.prop=p.gdp*([0,.0008,.0018,.0035][W.prop||0]*.6+[0,.0005,.0011,.0022][W.pnet||0]*.6);exp+=b.prop;if(W.bl.EU.includes(W.me)&&p.gdp/p.pop<24){b.eu=p.eufr?0:p.gdp*.012;rev+=b.eu}b.div=divs();b.sub=indCost();rev+=b.aid+b.div;b.mnt=(p.mnt||0);b.mst=(p.mst||0)+(p.bsx||0)+(p.ocx||0);b.tzx=p.tzx||0;rev+=b.tzx;b.binc=p.binc||0;rev+=b.binc;exp+=b.mil+b.lawx+b.int+b.sub+b.mnt+b.mst;b.rev=rev;b.exp=exp;b.bal=rev-exp;b.d=d;return b}
+ b.aid=Math.min(aid,p.gdp*.16);b.prop=p.gdp*([0,.0008,.0018,.0035][W.prop||0]*.6+[0,.0005,.0011,.0022][W.pnet||0]*.6);exp+=b.prop;if(W.bl.EU.includes(W.me)&&p.gdp/p.pop<24){b.eu=p.eufr?0:p.gdp*.012;rev+=b.eu}b.div=divs();b.sub=indCost();rev+=b.aid+b.div;b.mnt=(p.mnt||0);b.xl=typeof xcList!='undefined'&&p.gdpS0!==0?xcList():[];b.mst=typeof xcList!='undefined'?b.xl.reduce((s,x)=>s+x.v,0)+Math.min(0,p.bsx||0)+Math.min(0,p.ocx||0):(p.mst||0)+(p.bsx||0)+(p.ocx||0);b.tzx=p.tzx||0;rev+=b.tzx;b.binc=p.binc||0;rev+=b.binc;exp+=b.mil+b.lawx+b.int+b.sub+b.mnt+b.mst;b.rev=rev;b.exp=exp;b.bal=rev-exp;b.d=d;return b}
 const approval=()=>{const p=P();return GROUPS.reduce((s,[g,,w])=>s+p.ap[g]*w,0)};
 function target(){const p=P(),e=eff(),t={};const dt=k=>p.tax[k]-p.tax0[k],dq=k=>p.q[k]-p.q0[k],w=warsWith(W.me);
  let c=(W.diff==0?56:W.diff==1?51:46)+(p.gr-2)*1.6-(p.un-p.u0)*1.5-Math.max(0,p.inf-Math.max(4,p.i0*.8))*.7+(p.st-60)*.08-(p.cor-(p.cor0||p.cor))*.12+(p.ndb||0)+(p.tlm||0);
@@ -300,7 +300,7 @@ function monthWorld(){fxWorld();W.oil=cl(W.oil+rnd(-5,5)+((W.horm?98:72)-W.oil)*
    if(!w){c.exh*=.95;for(let i=0;i<6;i++)c.w[i]+=(ST[a].w[i]*(1+W.day/365*.012)-c.w[i])*.025}
    if(c.gdp>200&&rnd()<.0012){c.gr-=4;news(N(a)+': економічна криза.',0,a)}
    if(c.gdp>30&&c.st<25&&rnd()<.03){c.gov=c.gov=='aut'?'dem':'aut';c.st=52;const nl=newLeader(a);news(N(a)+': переворот. До влади приходить '+nl.n+'.',1,a)}}
- worldPol();orgMonth();supMonth();clmMonth();snMonth();wrMonth();for(const h of humans())as(h,siteMonth);tlMonth();ugMonth();for(const h of humans())as(h,fgMonth);czMonth();treatyMonth();for(const h of humans())C(h).exh=cl(C(h).exh+(warsWith(h).length?0:-1.5),0,100);
+ worldPol();orgMonth();supMonth();clmMonth();snMonth();wrMonth();linkMonth();for(const h of humans())as(h,()=>{siteMonth();oplMonth()});tlMonth();ugMonth();for(const h of humans())as(h,fgMonth);czMonth();treatyMonth();for(const h of humans())C(h).exh=cl(C(h).exh+(warsWith(h).length?0:-1.5),0,100);
  // війни між іншими
  if(rnd()<.03+W.tension*.0006&&W.wars.length<7){const L=alive().filter(a=>C(a).gov!='dem'||rnd()<.015);for(let i=0;i<60;i++){const a=pick(L),b=pick(ST[a].nb.length?ST[a].nb:PLAY);if(!C(b)||C(b).own||C(a).own||a==b||warOf(a,b)||hum(a)||warsWith(a).length)continue;const r=rel(a,b);if(r<-48&&!has('N',a,b)&&!bsGuard(b,a)&&power(a)>power(b)*(hum(b)?1.7:.9)&&!(C(b).w[6]>0)&&(!allies(b).some(x=>C(x).w[6]>50)||rnd()<.015)){if(hum(b)&&W.day<200)continue;declare(a,b);break}}}
  if(rnd()<.5){const a=pick(alive()),b=pick(alive());if(!hum(a)&&!hum(b)&&a!=b){const v=rnd(-9,9);addRel(a,b,v);if(C(a).gdp>250&&C(b).gdp>250&&Math.abs(v)>6)news(N(a)+' і '+N(b)+(v>0?' домовилися про співпрацю.':' сваряться через торгівлю.'),0,a)}}}

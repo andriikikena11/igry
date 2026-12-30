@@ -10,7 +10,7 @@ const rkMon=o=>{const w=o.w||[o.p];return w.reduce((s,x)=>s+RK[rkOf(x)][2],0)/w.
 const _wkS=wkStart;wkStart=function(k,s,f,yr){const n=(W.bd||[]).length,r=_wkS(k,s,f,yr);if(r.ok&&W.bd.length>n){const o=W.bd[W.bd.length-1],b=P().bsf||{};if(rkL(o.w||[o.p])){o.sh=b.sh?1:0;o.ins=b.ins?1:0}}return r};
 // інвестори й концесії бояться фронту
 const _bid=bidMake;bidMake=function(o){const L=_bid(o),lv=rkL(o.w||[o.p]);return lv>1&&!o.ins?L.slice(0,lv==3?0:1):L};
-function siteMonth(){const p=P();for(const o of[...(W.bd||[])]){if(o.st=='bid')continue;const w=o.w||[o.p],lv=rkL(w);if(o.ins&&lv)p.cash-=o.c*(.01+w.reduce((s,x)=>s+RK[rkOf(x)][2],0)/w.length*.6)/12;
+function siteMonth(){const p=P();for(const o of[...(W.bd||[])]){if(o.st=='bid')continue;const w=o.w||[o.p],lv=rkL(w);
   // земля втрачена: об'єкт у чужих руках
   if(w.every(i=>ctl(i)!=W.me&&!myC(i))){if(!o.lst){o.lst=W.day;news('Об’єкт опинився в руках ворога: '+o.n+'.',2,W.me)}continue}if(o.lst){o.lst=0;o.h=Math.min(o.h||60,rnd(20,60));news('Повернули об’єкт: '+o.n+'. Потрібен ремонт.',1,W.me)}
   if(!lv||rnd()>rkMon(o))continue;const v=rnd(12,48)*(o.sh?.6:1),by=(warsWith(W.me).map(x=>x.A.includes(W.me)?x.D[0]:x.A[0]))[0];
@@ -22,7 +22,7 @@ function siteMonth(){const p=P();for(const o of[...(W.bd||[])]){if(o.st=='bid')c
 const USE={po:[.75,4,'Розмінувати причали й дно, привезти кранівників.','Доки поруч воюють, кораблі страхують дорого й заходять нечасто.'],ai:[.6,3,'Розмінувати смугу, полагодити зв’язок.','Для пасажирів закритий: небо воює.'],pl:[.7,5,'Паливо, фахівці, лінія до вашої мережі.','Без лінії до мережі струм лишиться в області.'],npl:[0,30,'Мир, згода атомного нагляду, вода й дві лінії струму.','Під обстрілами реактори тримають холодними. Їх лише охолоджують.'],hp:[.85,2,'Ціла гребля й люди за пультом.','Без греблі відновити не можна роками.'],hb:[.35,10,'Верстати, сировина, робітники, які погодяться.','Багато людей поїхало, частину обладнання вивезли.'],dp:[.5,9,'Відкачати воду, повернути гірників, струм.','Якщо насоси стояли, шахти затопило.']};
 const uzT=k=>{const T=odT(k);if(T!='pl')return T=='x'?'pl':T;const t=PLT[+k.slice(2)].t;return t=='n'?'npl':t=='h'?'hp':'pl'};
 const uzL=a=>{const L=[];const S=new Set(ocMy(a));if(!S.size)return L;PORTS.forEach((p,j)=>S.has(p.p)&&L.push('po'+j));AIRS.forEach((p,j)=>S.has(p.p)&&L.push('ai'+j));PLT.forEach((p,j)=>S.has(p.p)&&p.o>40&&L.push('pl'+j));DEP.forEach((p,j)=>S.has(p.p)&&p.o&&L.push('dp'+j));if(typeof HUBS!='undefined'){try{hubIn()}catch(e){}HUBS.forEach((p,j)=>S.has(p.p)&&L.push('hb'+j))}return L};
-const uzO=k=>{const j=+k.slice(2),T=k.slice(0,2);return{po:PORTS,ai:AIRS,pl:PLT,dp:DEP,hb:typeof HUBS!='undefined'?HUBS:[]}[T][j]},uzN=k=>{const o=uzO(k);return o?o.n||pname(o.p):k};
+const uzO=k=>{const j=+k.slice(2),T=k.slice(0,2);return{br:BRG,rd:EDG,mb:MBS,po:PORTS,ai:AIRS,pl:PLT,dp:DEP,hb:typeof HUBS!='undefined'?HUBS:[]}[T][j]},uzN=k=>{const o=uzO(k);return o?o.n||pname(o.p):k};
 const uzV=k=>((W.od||{})[k]||{v:0}).v;
 // що об'єкт дає за рік, млрд
 const uzY=k=>{const o=uzO(k),T=uzT(k),c=C(lo(o.p));return{po:.05+c.gdp*.0006,ai:.01,pl:(o.o||0)*.45*8.76*.06/1000,hp:(o.o||0)*.4*8.76*.06/1000,npl:(o.o||0)*.8*8.76*.06/1000,hb:c.gdp*.0022,dp:Math.min(3,(o.e||20)*.012)}[T]*USE[T][0]};

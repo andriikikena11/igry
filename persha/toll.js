@@ -50,9 +50,9 @@ function tlMine(lk,go){const p=P(),me=W.me,t=C(me).tl,q=tlP(),r=prO(),fx=cl((t.f
  const df=t.f-t.f0;p.tlm=-Math.max(0,df)*.16+(p.rly||0);if(t.f>40){p.tm.yth-=(t.f-40)*.018*(r.mob?1:.4);p.tm.pens-=(t.f-40)*.012}
  if(p.tlw0===undefined){p.tlw0=p.w[0]+(t.k+t.d*.6)+t.ev*.3}p.tlg=-cl(((p.w[0]+t.k+t.d*.6+t.ev*.3)-p.tlw0)/(p.pop*430)*42,-.5,4);
  // гроші: виплати родинам, пенсії, протези
- const pc=p.gdp/p.pop,ex=lk*pc*9/1000,old=t.v0>800?.25:1;const c=(ex*old+Math.max(0,t.d-(TL0[me]&&t.v0>800?TL0[me].d:0))*pc*.55/12/1000+(q.care?p.gdp*.0016/12:0));p.cash-=c;t.c=(c*12);
+ const pc=p.gdp/p.pop,ex=lk*pc*9/1000,old=t.v0>800?.25:1;const c=(ex*old+Math.max(0,t.d-(TL0[me]&&t.v0>800?TL0[me].d:0))*pc*.55/12/1000+(q.care?p.gdp*.0016/12:0));t.c=(c*12);
  // родини
  if(t.f>58&&lk/p.pop>.02&&rnd()<.09){p.prot=(p.prot||0)+3;p.tru=cl(p.tru-1,1,99);p.tm.pens-=1.5;news(pick(['Дружини й матері військових вийшли з вимогою назвати строк служби.','Матері полонених прийшли під стіни уряду.','Поранені ветерани кажуть, що місяцями чекають протезів.']),1,me)}
  const ms=[1,5,10,25,50,100,200,300,500,1000].find(x=>t.k>=x&&!(t.ms>=x)&&t.k<x*1.6);if(ms){t.ms=ms;news('Загинуло вже близько '+nfE(ms*1000)+' наших військових.',2,me)}}
-function tlAfter(){const p=P(),t=C(W.me).tl,pc=p.gdp/p.pop;p.rly=(p.rly||0)*.8;p.tlm=(p.tlm||0)*.9;p.tlg=(p.tlg||0)*.97;const c=(t.d*pc*.55/12/1000)*(TL0[W.me]&&t.v0>800?.3:1)+(tlP().care?p.gdp*.0016/12:0);p.cash-=c;t.c=c*12;if(tlP().care)t.d*=.998}
+function tlAfter(){const p=P(),t=C(W.me).tl,pc=p.gdp/p.pop;p.rly=(p.rly||0)*.8;p.tlm=(p.tlm||0)*.9;p.tlg=(p.tlg||0)*.97;const c=(t.d*pc*.55/12/1000)*(TL0[W.me]&&t.v0>800?.3:1)+(tlP().care?p.gdp*.0016/12:0);t.c=c*12;if(tlP().care)t.d*=.998}
 const prNow2=()=>{const r=prO();return prNow0()+(r.mob?P().pop*.45*(W.laws.draft?1.2:1)*((.45+tlWill()/72)*TLA[tlP().age][2]*TLW[tlP().way][2]-1):0)};

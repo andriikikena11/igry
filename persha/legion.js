@@ -24,7 +24,7 @@ function fgMonth(){const p=P();if(!p.fg&&!FG0[W.me])return;const f=fgO(),war=inW
   if(h!='KP'&&!hum(h)&&!allies(W.me).includes(h)&&kp>.6&&rnd()<cl(kp*.16,.03,.45)*(f.m==2?1.7:.6)){x.m=0;x.x=(x.x||0)+1;const s=f.m==2?-(7+x.x*2):-(2.5+x.x);addRel(W.me,h,s);const who=nfE(Math.max(1,x.k*1000));if(f.m==2){for(const a of alive())if(C(a).gov=='dem'&&a!=W.me)addRel(a,W.me,-.7);p.tru=cl(p.tru-.8,1,99)}
    if(x.x>=(f.m==2?2:4)){x.ban=W.day+Math.round(rnd(300,800));f.t=f.t.filter(a=>a!=h);news(N(h)+' забороняє вербувати своїх громадян. Загинуло вже '+who.replace(/\.$/,'')+'.'+(f.m==2?' Людям обіцяли роботу в тилу.':''),2,h)}else news((f.m==2?'Родини загиблих протестують: людям обіцяли роботу в тилу, а відправили на штурм. ':'Влада просить повернути своїх громадян додому. ')+N(h)+', загинуло '+who.replace(/\.$/,'')+'.',1,h)}
   if(x.n<.0005&&x.k<.0005)delete f.c[h]}
- p.cash-=fgCost()/12;if(f.ct&&fgN(W.me)>1)p.pop+=fgN(W.me)*.00002;
+ if(f.ct&&fgN(W.me)>1)p.pop+=fgN(W.me)*.00002;
  // ваших громадян наймають інші
  if(!war&&!p.fgb&&rnd()<.05){const pc=p.gdp*1000/p.pop;if(pc<14000){const w=W.wars.find(z=>!z.air),a=w&&pick([w.A[0],w.D[0]]);if(a&&!hum(a)&&rel(a,W.me)>-45){p.tm.pens-=1;news('Ваші громадяни гинуть на чужій війні. Їх наймала '+N(a)+'. Армія, Сили, Іноземці: можна заборонити.',1,a);p.fga=a}}}}
 function fgBan(){const p=P();if(W.op)return no('Ви в опозиції.');p.fgb=p.fgb?0:1;if(p.fgb&&p.fga){addRel(p.fga,W.me,-5);p.tm.pens+=2}return yes(p.fgb?'За найм на чужу війну тепер карають. Посольства повертають людей.':'Заборону знято.')}

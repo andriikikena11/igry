@@ -31,7 +31,8 @@ const wmul=(w,c)=>{const s=sideOf(w,c);let m=1;if(s>0&&c==w.A[0]){if(w.hold)m*=.
 const upow=(u,w)=>power(u.c)*u.q*(u.h/100)*(.6+u.m/175)*(w?wmul(w,u.c):1)*(u.al?reach(u.c,w?(sideOf(w,u.c)>0?w.D[0]:w.A[0]):u.c):1);
 const kmp=(a,b)=>Math.hypot(Math.min(Math.abs(PROV[a].m[0]-PROV[b].m[0]),2000-Math.abs(PROV[a].m[0]-PROV[b].m[0])),PROV[a].m[1]-PROV[b].m[1])*17;
 const isSea=(a,b)=>!PROV[a].nb.includes(b);
-const legD=(u,b)=>{const a=u.p;return Math.round(cl(isSea(a,b)?6+kmp(a,b)/420:1.5+kmp(a,b)/(friendly(u.c,ctl(b))?110:55),2,34))};
+const legD=(u,b)=>Math.round(legD0(u,b)*(typeof lnkF=='undefined'||isSea(u.p,b)?1:1+(lnkF(u.p,b)-1)*(friendly(u.c,ctl(b))?.35:1)));
+const legD0=(u,b)=>{const a=u.p;return Math.round(cl(isSea(a,b)?6+kmp(a,b)/420:1.5+kmp(a,b)/(friendly(u.c,ctl(b))?110:55),2,34))};
 const pass=(c,i)=>{const x=ctl(i);return friendly(c,x)||hostile(c,x)};
 function route(c,a,b,hostOk=1){if(a==b)return[];const land=(s,t)=>{const D={[s]:0},V={},Q=[[0,s]];while(Q.length){Q.sort((x,y)=>x[0]-y[0]);const[d,i]=Q.shift();if(i==t)break;if(d>D[i])continue;for(const j of PROV[i].nb){const h=hostile(c,ctl(j));if(!pass(c,j)||(h&&!hostOk&&j!=t))continue;const n=d+kmp(i,j)*(h?3:1)+40;if(D[j]===undefined||n<D[j]){D[j]=n;V[j]=i;Q.push([n,j])}}if(Q.length>3000)break}return[D,V]};
  const back=(V,s,t)=>{const r=[];while(t!=s){r.unshift(t);t=V[t];if(t===undefined)return null}return r};const[D,V]=land(a,b);if(D[b]!==undefined)return back(V,a,b);if(C(c).w[3]<6)return null;

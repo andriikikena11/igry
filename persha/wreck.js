@@ -60,10 +60,10 @@ function wrMonth(){if(!W.od||!W.rf)odInit();
 const jbLost=a=>{let s=0;for(const x of odOf(a))if(!x.s0&&x.v>=45){const T=odT(x.k);s+=pw(x.p)*(T=='hb'?16:T=='po'?7:T=='dp'?6:4)}return Math.min(9,s)};
 function wrMine(){const p=P(),me=W.me;if(p.own)return;const L=myP().filter(i=>W.hd[i]>0);
  // програма
- const pr=WRP[p.wrp||0][2],need=L.reduce((s,i)=>s+hdCost(i),0);let m=Math.min(p.gdp*pr/12,need);if(m>0&&!W.op){const f=Math.min(W.wrf||0,m*.6);W.wrf=(W.wrf||0)-f;const r=m-f;if(p.cash>r){p.cash-=r;const eff=cl(1.15-p.cor/140,.5,1.05);L.sort((a,b)=>W.hd[b]*pw(b)-W.hd[a]*pw(a));let q=m*eff;for(const i of L.slice(0,8)){const c=hdCost(i),v=Math.min(c,q*.3);if(c>0)W.hd[i]=+(W.hd[i]*(1-v/c)).toFixed(2);q-=v;if(W.hd[i]<.4)delete W.hd[i]}if(p.wrp>1)p.tm.work+=.3}}
+ const pr=WRP[p.wrp||0][2],need=L.reduce((s,i)=>s+hdCost(i),0);let m=Math.min(p.gdp*pr/12,need);if(m>0&&!W.op){const f=Math.min(W.wrf||0,m*.6);W.wrf=(W.wrf||0)-f;const r=m-f;if(p.cash>-p.gdp*.01){const eff=cl(1.15-p.cor/140,.5,1.05);L.sort((a,b)=>W.hd[b]*pw(b)-W.hd[a]*pw(a));let q=m*eff;for(const i of L.slice(0,8)){const c=hdCost(i),v=Math.min(c,q*.3);if(c>0)W.hd[i]=+(W.hd[i]*(1-v/c)).toFixed(2);q-=v;if(W.hd[i]<.4)delete W.hd[i]}if(p.wrp>1)p.tm.work+=.3}}
  // люди без дому, робота, приїжджі
  const hs=myP().reduce((s,i)=>s+(W.hd[i]||0)*pw(i),0)/100,jb=jbLost(me),d=rfShare(me)-((W.rf0||{})[me]||0)/Math.max(.05,p.pop)*100,em=rfEmp(me)/100;if(p.hs0===undefined)p.hs0=hs;p.odu=jb;p.rfu=cl(d*(1-em)*.35,-.6,5);p.odg=-(Math.max(0,hs-p.hs0)*6+jb*.35)+(need>0?pr*22*Math.min(1,need/(p.gdp*.01)):0)+cl(d*(em-.42)*.35,-.8,.5);p.hsn=hs;
- const x=Math.max(0,d);if(x>.4){p.tm.work-=Math.min(1.4,x*.22);p.tm.pens-=Math.min(1,x*.14);p.cash-=x/100*p.pop*(p.gdp/p.pop)*(1-em)*.24/12}if(hs>p.hs0+.005){p.tm.work-=Math.min(2,(hs-p.hs0)*20);p.tm.pens-=Math.min(2,(hs-p.hs0)*20)}const dp=(W.rfd[me]||0)/p.pop;if(dp>.02)p.cash-=dp*p.gdp*.05/12}
+ const x=Math.max(0,d);if(x>.4){p.tm.work-=Math.min(1.4,x*.22);p.tm.pens-=Math.min(1,x*.14);}if(hs>p.hs0+.005){p.tm.work-=Math.min(2,(hs-p.hs0)*20);p.tm.pens-=Math.min(2,(hs-p.hs0)*20)}}
 // ——— вплив на решту гри ———
 const _hit1=hitProv0;hitProv0=function(i,t,h,a){const c=C(lo(i)),g=c.gdp;_hit1(i,t,h,a);odHit(+i,t,h,a,Math.max(0,(g-c.gdp)/g))};
 const _take1=takeP;takeP=function(i,w,s,by){W.hd=W.hd||{};W.hd[i]=+cl((W.hd[i]||0)+rnd(3,11),0,95).toFixed(2);(W.cap2=W.cap2||{})[i]=W.day;_take1(i,w,s,by)};
