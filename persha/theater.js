@@ -29,7 +29,7 @@ function allyUnits(w){for(const[L,s]of[[w.A,1],[w.D,-1]]){const lead=L[0];L.slic
 function peaceUnits(c){let f=frontier(c,x=>x!=c&&rel(c,x)<0);if(!f.length)f=frontier(c,x=>x!=c);const k=capP(c);spawn(c,armyN(c),[k,...f.sort(()=>rnd()-.5)].filter((x,i,a)=>a.indexOf(x)==i))}
 const wmul=(w,c)=>{const s=sideOf(w,c);let m=1;if(s>0&&c==w.A[0]){if(w.hold)m*=.71;if(!hum(c)&&power(c)>4*power(w.D[0]))m*=.75}if(s<0){let help=w.hp;if(help===undefined||W.day%30==0){help=0;for(const x of alive())if(rel(x,w.D[0])>32&&rel(x,w.A[0])<0&&!sideOf(w,x))help+=C(x).gdp;w.hp=help}m*=1+Math.min(.6,help/75000)}return m};
 const upow=(u,w)=>power(u.c)*u.q*(u.h/100)*(.6+u.m/175)*(w?wmul(w,u.c):1)*(u.al?reach(u.c,w?(sideOf(w,u.c)>0?w.D[0]:w.A[0]):u.c):1);
-const kmp=(a,b)=>Math.hypot(PROV[a].m[0]-PROV[b].m[0],PROV[a].m[1]-PROV[b].m[1])*17;
+const kmp=(a,b)=>Math.hypot(Math.min(Math.abs(PROV[a].m[0]-PROV[b].m[0]),2000-Math.abs(PROV[a].m[0]-PROV[b].m[0])),PROV[a].m[1]-PROV[b].m[1])*17;
 const isSea=(a,b)=>!PROV[a].nb.includes(b);
 const legD=(u,b)=>{const a=u.p;return Math.round(cl(isSea(a,b)?6+kmp(a,b)/420:1.5+kmp(a,b)/(friendly(u.c,ctl(b))?110:55),2,34))};
 const pass=(c,i)=>{const x=ctl(i);return friendly(c,x)||hostile(c,x)};
