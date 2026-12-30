@@ -39,7 +39,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #dock{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
 #time{display:flex;gap:6px;justify-content:center;padding:7px 10px 0;max-width:560px;margin:auto}
 #time button{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
-#time button.on{background:var(--acc);color:var(--on);border-color:transparent}
+#time button b{font-size:16px;line-height:1}#time button small{font-size:13px;line-height:1.1}#time button{align-content:center;min-width:0;padding:0}#clk{font-variant-numeric:tabular-nums;font-weight:700;margin-left:6px}#time button.on{background:var(--acc);color:var(--on);border-color:transparent}
 #nav{display:grid;grid-template-columns:repeat(6,1fr);max-width:640px;margin:auto}
 #nav button{min-height:60px;display:grid;place-items:center;align-content:center;gap:2px;font-size:13px;font-weight:600;position:relative;color:var(--mut)}
 #nav button.on{color:var(--acc)}#nav i{position:absolute;top:7px;right:calc(50% - 18px);width:9px;height:9px;border-radius:9px;background:var(--hot)}
@@ -133,3 +133,4 @@ body[data-mp="1"] #toasts{top:calc(var(--hh,103px) + 10px)}
 .pzc{padding:12px 0;border-bottom:1px solid var(--line)}.pzc p{margin:8px 0}.stp{display:flex;gap:3px;margin:10px 0 4px}.stp span{flex:1 1 0;min-width:0;font-size:13px;line-height:1.2;border-top:5px solid var(--line);padding-top:5px;opacity:.75;overflow-wrap:anywhere;hyphens:auto}.stp .d{border-color:var(--acc,#0d5c55)}.stp .n{border-color:#c98a1b;opacity:1;font-weight:600}
 .ofr{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.ofr>div{flex:1;min-width:0}.ofr small,.wys small{display:block;font-size:14px;font-weight:400}.ofr .btn.mini{width:auto;flex:none;margin:0}
 .wys{display:grid;gap:8px;margin:8px 0}.wys button{text-align:left;min-height:52px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:inherit;font:inherit;cursor:pointer}.wys button.on{border:2.5px solid var(--acc,#0d5c55)}.wys button:disabled{opacity:.55}
+#hud .r{gap:8px}#hud .who{min-width:0;flex:1 1 auto;overflow:hidden}#hud .who b{white-space:nowrap;flex:0 0 auto}#hud .who small{flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#hud time{flex:none;white-space:nowrap}

@@ -2,7 +2,7 @@
 // ——— розбір даних ———
 const PLT=PLR.split('|').map(s=>{const m=s.match(/^(\w)(-?\d+),(-?\d+),(\d+),(\d+),(\d+),(\w+),(.*)$/);return{t:m[1],x:m[2]/10,y:m[3]/10,p:+m[4],o:+m[5],c:+m[6],s:m[7]=='p'?'p':+m[7],n:m[8]}});
 const DEP=DPR0.split('|').map((s,i)=>{const a=s.split(',');return{i,c:a[0].split('.'),x:a[1]/10,y:a[2]/10,p:+a[3],e:+a[4]||0,n:a[5]}});
-const PORTS=PTR.split('|').map(s=>{const a=s.split(',');return{x:a[0]/10,y:a[1]/10,p:+a[2],n:a[3]}}),AIRS=AIR0.split('|').map(s=>{const a=s.split(',');return{x:a[0]/10,y:a[1]/10,p:+a[2],n:a[3]}});
+const PORTS=PTR.split('|').map(s=>{const a=s.split(',');return{x:a[0]/10,y:a[1]/10,p:+a[2],n:NMU[a[3]]||(/[A-Za-z]{3}/.test(a[3])?PROV[+a[2]].n:a[3])}}),AIRS=AIR0.split('|').map(s=>{const a=s.split(',');return{x:a[0]/10,y:a[1]/10,p:+a[2],n:NMU[a[3]]||(/[A-Za-z]{3}/.test(a[3])?PROV[+a[2]].n:a[3])}});
 const PGI=PRG.split('|').map((s,i)=>{const a=s.split(','),b=PRX.split('|')[i].split(','),t={};(a[4].match(/[a-z]\d+/g)||[]).forEach(z=>t[z[0]]=+z.slice(1));return{mw:+a[0],mn:+a[1],lc:+a[2],rl:+a[3],t,po:+a[5],ai:+a[6],rv:+b[0],ar:Math.max(20,+b[1]),la:+b[2]}});
 const PTY={c:['вугільна','c'],g:['газова або мазутна','g'],n:['атомна','n'],h:['гідро','h'],w:['вітрова','w'],s:['сонячна','s'],b:['на біомасі','b'],t:['геотермальна','t']};
 const PCF={c:.52,g:.45,n:.86,h:.42,w:.32,s:.17,b:.5,t:.75};
