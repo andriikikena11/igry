@@ -446,10 +446,10 @@ const snK=(a,b)=>{const L=sanKinds(a,b);let w=0;for(const k of L)w+=(SNW[k]||0)*
 let _wg=null;const wGdp=()=>{if(!_wg||_wg.d!=W.day||_wg.w!=W)_wg={d:W.day,w:W,g:alive().reduce((s,a)=>s+C(a).gdp,0)};return _wg.g};
 function snL(b){let l=0;const g=wGdp();for(const a of alive()){if(a==b)continue;const w=snK(a,b);if(!w)continue;l+=w*(.55*C(a).gdp/g+.45*((ST[b].px||[]).find(x=>x[0]==a)||[0,0])[1]/100)}return l}
 // обхід через дружні країни, які не приєдналися
-const snEv=b=>{const g=wGdp();return Math.min(.45,alive().filter(a=>a!=b&&!sanc(a,b)&&rel(a,b)>32).reduce((s,a)=>s+C(a).gdp/g,0)*1.5)};
-function snInit(){W.sn={};for(const b of alive()){const l=snL(b);W.sn[b]=[l,l,0,0,1]}}
+const snEv=b=>{const g=wGdp();return Math.max(0,Math.min(.62,evaSum(b)+Math.min(.45,alive().filter(a=>a!=b&&!sanc(a,b)&&rel(a,b)>32).reduce((s,a)=>s+C(a).gdp/g,0)*1.5)))*(1-snWatch(b))};
+function snInit(){skInit();W.sn={};for(const b of alive()){const l=snL(b);W.sn[b]=[l,l,0,0,1]}}
 const snHit=b=>W.sn&&W.sn[b]?W.sn[b][3]:0;
-function snMonth(){if(!W.sn)snInit();for(const b of alive()){const x=W.sn[b]=W.sn[b]||[0,0,W.day,0,1];const l=snL(b);if(Math.abs(l-x[1])>.04)x[2]=W.day;x[1]=l;const D=l-x[0],y=(W.day-x[2])/365;if(Math.abs(D)<.004){x[3]=0;continue}const o=x[3];x[4]=D>0?1-snEv(b):1;x[3]=D>0?3.7*Math.pow(D,.85)*x[4]*cl(1-y/11,.3,1):-Math.min(1.6,-D*2.2)*cl(1-y/6,0,1);
+function snMonth(){if(!W.sn)snInit();skMonth();for(const b of alive()){const x=W.sn[b]=W.sn[b]||[0,0,W.day,0,1];const l=snL(b);if(Math.abs(l-x[1])>.04)x[2]=W.day;x[1]=l;const D=l-x[0],y=(W.day-x[2])/365;if(Math.abs(D)<.004){x[3]=0;continue}const o=x[3];x[4]=D>0?1-snEv(b):1;x[3]=D>0?3.7*Math.pow(D,.85)*x[4]*cl(1-y/11,.3,1):-Math.min(1.6,-D*2.2)*cl(1-y/6,0,1);
   if(D>.2)C(b).w=C(b).w.map((v,i)=>i&&i<6?v*(1-.005*D):v);if(D>.1&&b!=W.me&&!hum(b))C(b).inf+=D*.35;if(hum(b)&&x[3]>.6&&o<=.6)as(b,()=>news('Санкції відчутні: економіка втрачає близько '+x[3].toFixed(1).replace('.',',')+' пункту зростання на рік.',2,b))}
  // заморожені резерви
- W.snf=W.snf||{};for(const b of alive()){const R=['US','GB','JP','CH','CA','DE','FR'].filter(a=>a!=b&&sanKinds(a,b).some(k=>k=='bank'||k=='full')).length;if(!W.sn[b])continue;if(W.snf[b]===undefined){W.snf[b]=R;continue}if(R>=4&&W.snf[b]<4){if(hum(b))as(b,()=>{const p=P();if(p.res){const q=p.res*.45;p.res-=q;p.inf+=3;news('Заморожено резерви центробанку за кордоном: '+fm(q)+'. Валюта падає.',2,b)}});else{C(b).inf+=4;C(b).gr-=1.5}W.snf[b]=R}else if(R<4)W.snf[b]=R}}
+ W.snf=W.snf||{};for(const b of alive()){const R=['US','GB','JP','CH','CA','DE','FR'].filter(a=>a!=b&&sanKinds(a,b).some(k=>k=='res'||k=='full')).length;if(!W.sn[b])continue;if(W.snf[b]===undefined){W.snf[b]=R;continue}if(R>=4&&W.snf[b]<4){if(hum(b))as(b,()=>{const p=P();if(p.res){const q=p.res*.45;p.res-=q;p.inf+=3;news('Заморожено резерви центробанку за кордоном: '+fm(q)+'. Валюта падає.',2,b)}});else{C(b).inf+=4;C(b).gr-=1.5}W.snf[b]=R}else if(R<4)W.snf[b]=R}}

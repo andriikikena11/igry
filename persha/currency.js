@@ -14,7 +14,7 @@ function fxInit(){W.fx={};W.fxf={};for(const c in CURN){W.fx[c]=CURN[c][1];W.fxf
 const infOf=a=>a&&C(a)?C(a).inf:4;
 // чия це валюта: власна плаває, прив’язана або чужа/спільна
 const fxMode=a=>{const c=curOf(a);if(['USD','EUR'].includes(c)&&a!='US')return'us';if(c=='USD')return'fl';if(['XOF','XAF','XCD'].includes(c))return'un';if(W.fxl&&W.fxl[c]&&W.fxl[c]!=a&&ST[W.fxl[c]]&&!ST[a].dep)return'us';if(ST[a].dep)return'us';return CPEG[c]?'pg':CMG.has(c)?'mg':'fl'};
-const rateOf=(c,q='USD')=>(W.fx[c]||1)/(W.fx[q]||1);
+const rateOf=(c,q='USD')=>!W.fx?1:(W.fx[c]||1)/(W.fx[q]||1);
 function fxWorld(){if(!W.fx)fxInit();const us=infOf('US'),H=humans?humans():[W.me];for(const c in CURN){if(c=='USD'||CPEG[c])continue;const a=W.fxl[c],k=C(a);if(!k)continue;const me=hum(a)&&curOf(a)==c&&fxMode(a)!='us';const em=k.gdp*1000/k.pop<20000,w=warsWith(a).length;const old=W.fx[c];W.fxf[c]*=1+cl((k.inf-us)/1200*.85+(k.st<30?.012:0)+(w&&em?.002:0)+(isoOf(a)>30?.004:0)-(OIL[a]||0)*(W.oil/80-1)*.02,-.02,.12);if(!me){W.fx[c]*=1+cl(rnd(-1,1)*(em?.022:.014)*(CMG.has(c)?.5:1),-.05,.05);W.fx[c]+=(W.fxf[c]-W.fx[c])*.12;if((k.inf>25||k.debt/k.gdp>1.4&&k.st<40)&&rnd()<.008){W.fxf[c]*=1.3;W.fx[c]*=1.28;k.inf+=8;k.gr-=2;k.st=cl(k.st-6,2,96);news('Валютна криза: '+N(a)+'. Валюта ('+CURN[c][0]+') впала на чверть.',1,a)}k.inf=cl(k.inf+cl((W.fx[c]/old-1)*8,-.3,1.2),-1,400)}}
  for(const c in CPEG)if(CURN[c]){const a=W.fxl[c];if(a&&hum(a)&&curOf(a)==c)continue;const p=CPEG[c];W.fx[c]=CURN[c][1]*(W.fx[p]||1)/(p=='USD'?1:CURN[p][1])}}
 // курс своєї валюти: ставка, ціни, довіра, резерви
