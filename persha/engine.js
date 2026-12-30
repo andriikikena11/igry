@@ -55,7 +55,7 @@ function newGame(me,diff=1){
  W.bl.EU.forEach(x=>EUFTA.forEach(y=>W.tr['T'+key(x,y)]=1));
  const ex=t=>t.split(' ').flatMap(x=>BLOCS[x]?W.bl[x]:[x]);for(const[f,t]of SANC)ex(f).forEach(x=>ex(t).forEach(y=>{if(x!=y)W.sa[x+'>'+y]=1}));
  W.wid=1;for(const w of WARS0){W.wars.push({id:W.wid++,A:[...w.A],D:[...w.D],fr:w.fr,day:-w.days,off:0,hold:w.hold,air:w.air});C(w.A[0]).exh=w.ex[0];C(w.D[0]).exh=w.ex[1];[...w.A].forEach(x=>w.D.forEach(y=>{delete W.tr['T'+key(x,y)];W.sa[x+'>'+y]=W.sa[y+'>'+x]=1}))}
- W.pvv=2;theaterInit();initPlayer(me,1);return W}
+ W.pvv=3;theaterInit();initPlayer(me,1);return W}
 function initPlayer(me,first){const diff=W.diff;
  W.bt=alive().filter(a=>has('T',me,a));W.bs=alive().filter(a=>sanc(a,me));
  // держава гравця
@@ -319,4 +319,8 @@ function tick(){const on=!!W.hum;if(!on&&(W.over||W.ev))return;W.day++;W.pub=1;i
  for(const h of humans())as(h,()=>{if(W.over)return;if(W.op&&!(W.ev&&W.ev.t=='victory'))oppDay();lawDay();amDay();if(!W.op){apDay();agDay()}if(W.day%30==0){monthPlayer();if(!W.un.some(u=>u.c==h))peaceUnits(h)}if(W.over)return;if(on&&W.ev){W.evd=(W.evd||0)+1}
   if(!W.op&&(W.day%30==15&&rnd()<.4||W.q&&W.q.length&&!W.ev))offer()})}
 // старі збереження
-function migrate(w){const o=W;W=w;if(W.pv&&W.pvv!==2){delete W.pv;delete W.fg;W.pl={};W.un=[];W.conf=null;W.bd=[];for(const a in W.c)if(W.c[a].sites){const cp=(PC[a]||[]).find(i=>PROV[i].k)??(PC[a]||[0])[0];W.c[a].sites=W.c[a].sites.map(z=>[z[0],cp])}for(const j of W.pj||[])delete j.p}if(!W.pv){theaterInit();const p=P();if(!p.ind)indInit();p.indg=0;W.wars.forEach(x=>{if(!x.air){if([...x.A,...x.D].some(hum)){syncFr(x);warUnits(x)}else syncFr(x)}});peaceUnits(W.me);WS=null}if(!W.laws0||!P().pty){const o=W.laws;polInit(W.me,1);Object.assign(W.laws,o)}if(!P().net&&P().laws0!==0)jusInit();if(!P().tx){refInit(W.me);if(P().gov!='dem')pilInit()}for(const q of['EU'])0;for(const q in BLOCS)if(!W.bl[q])W.bl[q]=BLOCS[q].m.filter(a=>ST[a]&&ST[a].pop&&!C(a).own);W.un=W.un||[];W.fg=W.fg||{};W.pg=W.pg||{};if(W.op&&typeof W.op!='object')W.op=null;W.pvv=2;W=o;return w}
+function remapP(v){const M=PMAP[v].split(',').map(x=>parseInt(x,36)),I={};M.forEach((o,i)=>(I[o]=I[o]||[]).push(i));const one=o=>{const L=I[o];return L?L.reduce((a,b)=>PROV[b].w>PROV[a].w?b:a):undefined},all=q=>{const r={};for(const k in q||{})for(const i of I[k]||[])r[i]=q[k];return r};
+ W.pv=all(W.pv);W.pl=all(W.pl);W.fg=all(W.fg);W.conf=null;W.un=(W.un||[]).filter(u=>one(u.p)!==undefined);for(const u of W.un){u.p=one(u.p);u.path=[];u.t=0;u.T=0}
+ const C0=[W,...Object.values(W.ctx||{})];for(const c of C0){for(const o of c.bd||[]){o.p=one(o.p)??o.p;if(o.w){const a=one(o.w[0]),b=one(o.w[o.w.length-1]);o.w=[a,b]}for(const r of o.rg||[])r[0]=one(r[0])??0}for(const j of c.pj||[])if(j.p!==undefined)j.p=one(j.p);delete c.rgx}
+ for(const a in W.c)if(W.c[a].sites)W.c[a].sites=W.c[a].sites.map(z=>[z[0],one(z[1])??(PC[a]||[0])[0]])}
+function migrate(w){const o=W;W=w;if(W.pv&&W.pvv!==3)remapP(W.pvv||1);if(!W.pv){theaterInit();const p=P();if(!p.ind)indInit();p.indg=0;W.wars.forEach(x=>{if(!x.air){if([...x.A,...x.D].some(hum)){syncFr(x);warUnits(x)}else syncFr(x)}});peaceUnits(W.me);WS=null}if(!W.laws0||!P().pty){const o=W.laws;polInit(W.me,1);Object.assign(W.laws,o)}if(!P().net&&P().laws0!==0)jusInit();if(!P().tx){refInit(W.me);if(P().gov!='dem')pilInit()}for(const q of['EU'])0;for(const q in BLOCS)if(!W.bl[q])W.bl[q]=BLOCS[q].m.filter(a=>ST[a]&&ST[a].pop&&!C(a).own);W.un=W.un||[];W.fg=W.fg||{};W.pg=W.pg||{};if(W.op&&typeof W.op!='object')W.op=null;W.pvv=3;W=o;return w}
