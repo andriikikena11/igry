@@ -80,7 +80,7 @@ const theme=()=>{document.documentElement.dataset.t=S.theme;M.dark=S.theme=='n';
 // звуки
 let AC=null;const tone=(f,t,d,ty='sine',v=.08)=>{const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+t;o.type=ty;o.frequency.setValueAtTime(f,n);g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.012);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(AC.destination);o.start(n);o.stop(n+d+.02)};
 const snd=k=>{if(!S.snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext);AC.state=='suspended'&&AC.resume();({tap:()=>tone(620,0,.05,'triangle',.035),ok:()=>{tone(523,0,.14);tone(784,.09,.2)},no:()=>{tone(220,0,.16,'triangle');tone(174,.1,.22,'triangle')},ev:()=>{tone(392,0,.2);tone(494,.14,.2);tone(587,.28,.35)},big:()=>{tone(110,0,.7,'sawtooth',.05);tone(165,.05,.7,'triangle',.07);tone(82,.3,.9,'sine',.1)},boom:()=>{const b=AC.createBuffer(1,AC.sampleRate*.9,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*Math.exp(-i/a.length*6);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=420;g.gain.value=.5;s.connect(f).connect(g).connect(AC.destination);s.start()},win:()=>[523,659,784,1046].forEach((x,i)=>tone(x,i*.12,.35,'triangle'))})[k]()}catch(e){}};
-function toast(t,k=''){for(const e of [...$('toasts').children])if(e.textContent==t)e.remove();const d=document.createElement('div');d.className='toast '+k;d.textContent=t;d.style.cssText='flex:0 0 auto;height:auto;max-height:40vh';$('toasts').style.height='auto';if(k!='ok'&&W&&W.news){const j=W.news.findIndex(n=>n.t==t);if(j>=0&&j<12&&nwAt(W.news[j])){const n=W.news[j];d.style.pointerEvents='auto';d.style.cursor='pointer';d.setAttribute('role','button');const z=document.createElement('b');z.className='tgo';z.textContent=' Показати ›';d.append(z);d.onclick=()=>{const q=W.news.indexOf(n);d.remove();if(q>=0)OA.nwg(q)}}}$('toasts').prepend(d);while($('toasts').children.length>(S.tab?1:3))$('toasts').lastChild.remove();setTimeout(()=>d.remove(),k=='t2'?6500:4200)}
+function toast(t,k=''){for(const e of [...$('toasts').children])if(e.textContent==t)e.remove();const d=document.createElement('div');d.className='toast '+k;d.textContent=t;d.style.cssText='flex:0 0 auto;height:auto;max-height:40vh';$('toasts').style.height='auto';if(k!='ok'&&W&&W.news){const j=W.news.findIndex(n=>n.t==t);if(j>=0&&j<12){const n=W.news[j];d.style.pointerEvents='auto';d.style.cursor='pointer';d.setAttribute('role','button');const z=document.createElement('b');z.className='tgo';z.textContent=(nvTo(n).g?' Показати':' Відкрити')+' ›';d.append(z);d.onclick=()=>{const q=W.news.indexOf(n);d.remove();if(q>=0){shut();OA.nwo(q)}}}}$('toasts').prepend(d);while($('toasts').children.length>(S.tab?1:3))$('toasts').lastChild.remove();setTimeout(()=>d.remove(),k=='t2'?6500:4200)}
 const say=r=>{lastSay=r.m;toast(r.m,r.ok?'ok':'t2');snd(r.ok?'ok':'no');after()};
 hook.toast=say;hook.news=(t,i,c)=>{if(S.mute)return;S.un=1;if(i==2){toast(t,'t2');snd('big')}else if(c==W.me||i==1&&(rel(c||W.me,W.me)>40||ST[W.me].nb.includes(c)||(C(c)||{gdp:0}).gdp>800)){toast(t)}};
 hook.event=()=>{snd('ev');S.need=1};hook.end=()=>{S.sp=0;S.need=1};
@@ -510,7 +510,7 @@ Object.assign(OA,{mol(){lasGo()},mox(){shut();M.las=null;M.arw=null;cmd();draw()
  mou(){const u=W.un.find(z=>z.i==M.unit);M.unit=null;const e=u&&PROV[u.p].nb.find(j=>hostile(W.me,ctl(j)));if(e!==undefined&&u&&!hitNear())flyTo(null,Math.max(M.z,16),bdPt(u.p,e));lasGo()}});
 
 // нова версія гри: на сайті оновлюється сама, посеред партії пропонує кнопкою
-const VER='01.01.2027, 21:00';
+const VER='01.01.2027, 23:10';
 {const sw=navigator.serviceWorker;let had=0,rl=0;try{had=sw&&sw.controller}catch(e){}const upNew=()=>{if(rl)return;if(!W||W.over){rl=1;location.reload();return}let e=$('upd');if(!e){e=document.createElement('button');e.id='upd';e.textContent='Є нова версія гри. Оновити';e.onclick=()=>{rl=1;try{save()}catch(x){}location.reload()};document.body.append(e)}};
  if(had){sw.addEventListener('controllerchange',upNew);const ck=()=>sw.getRegistration().then(r=>r&&r.update()).catch(()=>{});setTimeout(ck,1500);setInterval(ck,3e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)ck()})}}
 // ——— розмови: видно, хто говорить ———
@@ -591,7 +591,6 @@ function nwAt0(n){const t=n.t,has1=s=>{const k=t.indexOf(s);return k>=0&&!/[А-�
  const B=(W.bd||[]).find(o=>o.n&&has1(o.n)&&PROV[o.p]);if(B){const m=B.at||PROV[B.p].m;return{k:'bld',o:B.i,L:[{n:B.n,x:m[0],y:m[1],i:B.p}]}}
  const cs=new Set([W.me,n.c]);for(const c of alive())if(has1(N(c)))cs.add(c);let b=null;for(const p of PROV)if((cs.has(lo(p.i))||cs.has(ctl(p.i)))&&p.n.length>2){const s=has1(p.n)?p.n:has1(pname(p.i))?pname(p.i):null;if(s&&N(p.c)!=s&&(!b||s.length>b.s.length))b={s,i:p.i}}
  if(b){const m=PROV[b.i].m;return{k:/Удар|Обстріл|Ядерн|Диверс/.test(t)?'hit':'reg',L:[{n:PROV[b.i].n,x:m[0],y:m[1],i:b.i,rg:1}]}}return null}
-const nwL=()=>W.news.map((n,j)=>{const g=nwAt(n),c=n.c&&n.c!=W.me;return li((n.i==2?'<span class="b">Терміново.</span> ':'')+esc(n.t),dstr(n.d)+(g?' · <span class="nwm">Показати на карті</span>':''),g||c?ic('go'):'',g?'nwg:'+j:c?'card:'+n.c:'')}).join('');
 const nwWho=t=>t.i<0?null:t.rg?ctl(t.i):ptCtl(t.i,t.x,t.y);
 const nwUn=(i,mine)=>W.un.filter(u=>(mine?u.c==W.me:hostile(u.c,W.me))&&(u.p==i||PROV[i].nb.includes(u.p)));
 const nwTo=i=>ctl(i)==W.me?i:PROV[i].nb.filter(j=>ctl(j)==W.me).sort((a,b)=>kmp(a,i)-kmp(b,i))[0];
@@ -609,7 +608,7 @@ function nwDraw(x){const f=M.nf;if(!f||!W||S.tab)return;f.L.forEach((t,j)=>{cons
   x.font='700 16px "Sofia Sans Extra Condensed","Arial Narrow",sans-serif';const w=x.measureText(t.n).width+14,y=b-(on?46:32);x.fillStyle=c;x.beginPath();x.roundRect(a-w/2,y-12,w,24,7);x.fill();x.fillStyle=M.dark?'#2a1a00':'#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(t.n,a,y+1);x.restore()})}
 M.nfD=nwDraw;
 function nwUnits(){const t=M.nf.L[M.nf.q],to=nwTo(t.i),L=W.un.filter(u=>u.c==W.me).map(u=>({u,km:Math.round(kmp(u.p,to)),b:W.fg[u.p]>0})).sort((a,b)=>a.km-b.km).slice(0,8);modal(`<header>${ic('army')}Підвести армію</header><h2>${esc(pname(to))}</h2><p>Оберіть, хто піде. Армія лишить своє місце, тож не оголіть іншу ділянку.</p>${L.map(({u,km,b})=>li('Армія № '+u.n,(u.p==to?'Уже тут':esc(pname(u.p))+', ≈ '+km+' км')+'. Сила '+Math.round(u.h)+'%'+(b?'. <span class="b">Там іде бій</span>':''),u.p==to?'':ic('go'),u.p==to?'':'nwu:'+u.i+':'+to)).join('')||'<p>Вільних армій немає.</p>'}<button class="btn s" data-a="shut">Закрити</button>`)}
-Object.assign(OA,{nwg(j){const n=W.news[+j],g=nwAt(n);if(!g)return;M.nf={...g,q:0,d:n.d};S.tab=null;S.back=null;shut();sheet();nwGo()},nwq(d){const f=M.nf;f.q=(f.q+ +d+f.L.length)%f.L.length;nwGo()},nwx(){M.nf=null;cmd();draw()},nwb(){M.nf=null;S.tab='news';S.back=null;sheet();draw()},nwu(u,to){shut();say(orderUnit(+u,+to));cmd();draw()},
+Object.assign(OA,{nwg(j){const n=W.news[+j],g=nwAt(n);if(!g)return;M.nf={...g,q:0,d:n.d};S.tab=null;S.back=null;shut();sheet();nwGo()},nwq(d){const f=M.nf;f.q=(f.q+ +d+f.L.length)%f.L.length;nwGo()},nwx(){M.nf=null;cmd();draw()},nwb(){M.nf=null;S.tab='news';S.back=null;sheet();$('sbody').scrollTop=S.nwy||0;draw()},nwu(u,to){shut();say(orderUnit(+u,+to));cmd();draw()},
  nwa(k){const f=M.nf,t=f.L[f.q],o=z=>({n:z.n,x:z.x,y:z.y,p:(((townsOf(z.i)||[]).find(q=>q.n==z.n&&Math.abs(q.x-z.x)<.3)||{}).p)||z.p||500});if(k=='un')return nwUnits();if(k=='sea'){S.tab='army';S.back=null;sheet();return}if(k=='obj')return oxOpen(f.ok);if(k=='reg')return moMake('reg',t.i,[]);if(k=='cap'||k=='raid')return moMake(k,t.i,[o(t)]);if(k=='all'){const b=nwWho(t);return moMake('cap',t.i,f.L.filter(z=>!z.rg&&z.i==t.i&&ptCtl(z.i,z.x,z.y)==b).map(o))}if(k=='sh'){S.mt0={i:t.i,T:[o(t)],k:''};OA.mosh()}}});
 // ——— генеральний штаб, постачання, воєнна наука ———
 const gsRow=m=>li(`${flag(m.b)} ${esc(moNm(m))}`,`${gsKind(m)}. ${m.st=='dec'&&m.fx?'Шанс '+moEst(m).p+'%':moST[m.st]}${m.st=='go'&&m.t!='raid'?', '+Math.max(0,Math.round(m.pr))+'%':''}`,ic('go'),'mop:'+m.i);
@@ -654,6 +653,85 @@ function wishGo(){lasGo();M.las.w=1;const f=M.las.f;M.las.f=p=>{M.las.w=1;f(p);i
 const gsSh=()=>{S.tab='army';S.sub.army='gs';S.back=null;M.las=null;shut();sheet()};
 Object.assign(OA,{gsa(v){say(gsAu(+v));sheet(1)},gsn(i){say(gsNo(+i));gsSh()},gsw(i){say(gsWish(+i));gsSh()},gsw2(){const q=S.mt0;if(q)say(gsWish(q.i,moArg(q.T)));gsSh()},gsl(){wishGo()},spa(){shut();arrGo()},spx(){M.arw=null;shut();cmd();draw()},spk(){const q=S.arT;if(q){const r=moNew('cap',q.i,moArg([q.t]),'');say(r);M.arw=null;if(r.ok)moOpen(W.mo[W.mo.length-1].i)}},spgo(a){const r=spOp(a);say(r);M.arw=null;if(r.ok&&!NET.on)moOpen(r.i||W.mo[W.mo.length-1].i);else if(r.i)moOpen(r.i);else{shut();after()}},spb(j){oxOpen('br'+j)},
  lkg(k,x){const go=()=>{say(lkGo(k,x));S.tab&&sheet(1);draw()};confirmBox(k=='se'?'Закрити море дронами?':'Полювати на дорогах?',(k=='se'?'Морські дрони топитимуть кораблі, що везуть вантажі війську. ':'Дрони нищитимуть вантажівки, потяги й мости. ')+'Три місяці, '+fm(lkC(W.me))+'.','Почати',go)},lko(k,x){say(lkOff(k,x));sheet(1);draw()},wxs(k,v){say(wxSet(k,v));sheet(1)},wxo(a){say(wxObs(a));sheet(1)}});
+// ——— кожна новина веде туди, де з нею можна щось зробити ———
+// [ознака в тексті, розділ, сторінка, підпис, що підсвітити]
+const NVR=[
+ [/продаж дозволено|Надійшли пропозиції|Оберіть виконавця/,'army','force','Обрати виконавця','.ofr'],
+ [/закупівл|Закупівл|гроші на зброю|грошах на зброю|^Договір підписано: .*Ціна|^Поставки (зупинено|відновлено)|постачатиме пізніше|просить доплату|^Прибули |Замовлення виконано/,'army','force','Закупівлі','Замовлення в роботі'],
+ [/штат армії|обілізаці|бракує людей: заповнено/,'army','force','Люди в армії'],
+ [/закрити базу|військову базу|про базу|баз[уи] закрит|^Базу |чужу базу|вашу базу|ваш[ау] баз|погоджується на базу|щодо бази|відмовляє в базі/i,'army','bas','Бази'],
+ [/Нова людина на чолі армії|Закон про армію/,'army','min','Командування'],
+ [/наших військових|Загинуло вже близько|справжні втрати|чекають виплат|виплати військовим|бракує піхоти|Окопи напівпорожні|Дружини й матері|строк служби/,'army','tl','Втрати й виплати'],
+ [/безпілотник|глушити ваші дрони/,'army','dr','Дрони'],
+ [/навчання й розробки відстають|^Військо опанувало|^Найкращі у світі/,'army','wx','Воєнна наука'],
+ [/Армію № .*відрізано|Постачання армії|відрізано від постачання|полюють на дорогах|склала зброю/,'army','sp','Постачання'],
+ [/^Ворог чекав на нас|Сліди ведуть до вас|Привід виявився|Почалася операція|з плану зайнято|залишають зайняті|наглядом військових|незалежність» зайнятих|Проголошено пр|скупчення ваших військ|віддати землю|без бою під загрозою/,'army','op','Операції'],
+ [/ідпілл|артизан|Мережу частково розкрито/,'army','ug','Підпілля'],
+ [/чужій війні|вербувати|штурм\. |Іноземці/,'army','force','Сили'],
+ [/^Оцінка збитків|^Ваш удар|Таємна операція:|Кабінет безпеки|згоди Конгресу|застосувати силу|не дозволив війну/,'card','','Країна'],
+ [/^Розвідка:|агентів викрито|діє проти вас потай|таємну відповідь|гру за лаштунками/,'army','int','Розвідка'],
+ [/^Наука: завершено/,'army','sci','Наука'],
+ [/онференція з відбудови|^Знову працює|^Не працює/,'army','wr','Відбудова'],
+ [/^Договір підписано: .*Компанія|Оголошено конкурс|Конкурс |Почато будівництво|Відкрито: |Потрібен ремонт|^Збудовано|Загинули будівельники|Удар по будівництву|Будівництво затримується|концесі|Компанія збанкрутувала|об’єкт перейшов|Дорога стала державною|платну дорогу|Проїзд (подорож|подешев)|Компанія (виграла|заробляла)|Перевірка п|Зруйнували самі|Об’єкт опинився|Повернули об’єкт|Струму не вистачає/,'money','proj','Будівництво'],
+ [/Спільна дорога|Дороги з’єднано/,'money','proj','Будівництво'],
+ [/Курс |курсу?[ :,]*(валют|відпущ|зірвано)|Прив’язку|[Вв]алют|[Дд]олар|Деномінація|Резерви закінчилися|резерви центробанку/,'money','cur','Валюта'],
+ [/Інвестор шукає|будує у вас|нвестор|Ваші інвестиції|відкриває роботу у вашій|згортає роботу/,'money','inv','Інвестори'],
+ [/[Бб]юджет|^Репарації|установ зупинилася/,'money','bud','Бюджет'],
+ [/Казна порожня|Дефолт|позик|МВФ|кредит /,'money','debt','Борг'],
+ [/: ставку|ставку (піднято|знижено)|Обмеження цін|заморозив ціни|грошей за кордон|рух грошей|ентральний банк/,'money','cb','Ціни й банк'],
+ [/підприємців|[Фф]ірм[аиу] «|переносить фірму|засновник|Світовий ринок: «/,'money','biz','Підприємці'],
+ [/анкрутство|податкова донарахувала|державну компанію|Держава врятувала|іноземний власник|заниженою ціною/,'money','co','Компанії'],
+ [/справ[уаі]? |велику справу|фігурантів|Вирок|Суд виправдав|слідств|слідчого|Слідчих|Міністра заарештовано|прикриває свого|опозиція показала докази|Записи виявилися|наклепом|провину й повернули|закриття справи|Скандал у закуп/i,'state','cor','Корупція'],
+ [/канали б’ють|хабаря/,'state','olg','Впливові люди'],
+ [/нова програма|[Пп]рограму завершено|Ускладнення|Проблему подолано/i,'state','main','Огляд держави'],
+ [/ротест|страйк|площі|Натовп|мільйони на вулицях|Сутички/,'state','civ','Безпека'],
+ [/[Кк]оаліці[їю]|недовір|довіру|Парламент розпущено|розпускаєте парламент|Партнери отримали|заборонити партію|Партію заборонено|Партія виходить|Уряд падає|уряд у відставку/,'state','par','Парламент'],
+ [/Новий міністр/,'state','min','Уряд'],
+ [/ферму ботів|медіа|Теледебати|Преса/,'state','media','Медіа'],
+ [/Воєнний стан|[Вв]ибори (виграно|скасовано|перенесено|програно|не були)|дострокові вибори|вільні вибори|скасувати вибори|Влада зосереджується|Нова конституція|чистка|очолили|втручання у вибори|Оголошено дострокові|рішення суду|не підтримав владу|Влада не виконує/,'state','el','Влада й вибори'],
+ [/Обіцянк/,'state','main','Огляд держави'],
+ [/Указом змінено умову|поправк|Поправка/,'law','am','Концесії й надра'],
+ [/^Референдум: за незалежність/,'state','mov','Незалежність'],
+ [/^(Ухвалено|Скасовано|Підписано|Парламент (відхилив|подолав|урахував|не прийняв)|Ви відмовилися підписати|Ви наклали вето|Закон змінено|Подолати вето)|підписує закон|відхиляє: |закон не чинний|^Референдум: /,'law','cat','Закони'],
+ [/[Дд]оговір про заборону|^Підписано «|запропонували світові|заявили про вихід|Переговори «|Усі відповіли щодо договору|атифікува|вихід набув|МАГАТЕ|нерозповсюдження|ваших умов|ваші умови|Порушено: /,'world','tre','Договори'],
+ [/ранзит|постачання розірвано|постачання зірвано|на постачання|Газ пішли|Нафта пішли|газопровід|нафтопровід|^Угода на |зупинився маршрут/,'world','en','Транзит'],
+ [/анкці|Старий танкер/,'world','sn','Санкції'],
+ [/іженці/,'world','rf','Біженці'],
+ [/паспорт|працює на приєднання|місцева влада призначає|законне голосування|край наполягає|голосування заборонено|зірвали голосування|просить про приєднання|проголошує незалежність|законно переходить|рішення краю|приймає край|заявляє права|війну за землю|[Мм]иротворці|миротворців|Рада Безпеки ООН|за рішенням ООН|озброює загони|платить партіям|Дешеве пальне|роздає паспорти|вводить війська|об’єдналися після|^Референдум, /,'world','ld','Землі й люди'],
+ [/Мирну конференцію|Мирну угоду|^Мир: |Капітуляція|напали!|оголошує війну|вступає у війну|вступають у війну|сухопутна операція/,'army','war','Війни'],
+ [/розірвали домовленість|Закінчився термін угоди|розриває угоду|Домовилися|таємні перемовини|ізоляції країни/,'world','dip','Дипломатія'],
+ [/незалежніст/,'state','mov','Незалежність'],
+ [/МАГАТЕ|ядерн|Сажа|врожаї/i,'world','glob','Планета'],
+ [/ЄС|Європейськ|Єврокомісія|кандидата|План дій|Ваша країна (головує|вийшла)|вашу країну прийнято|заявку|новий учасник|виключено|засуджує дії|спільні санкції|призупиняє права|не учасник|консультації|просите захисту|Засновано|новий союз/i,'world','bloc','Союзи й організації']
+];
+const nvHas=(t,s)=>{const k=t.indexOf(s);return k>=0&&!/[А-ЯІЇЄҐа-яіїєґ’'-]/.test(t[k-1]||' ')&&!/[а-яіїєґ’'-]/.test(t[k+s.length]||' ')};
+const _nvC=new WeakMap();
+// куди веде новина: {g:'map'} карта, {s:[розділ,сторінка]}, {a:'дія:…'} і підпис l
+function nvTo(n){const c=_nvC.get(n);if(c&&c.d==W.day&&c.w===W)return c.v;let v;try{v=nvTo0(n)}catch(e){v={l:'Докладніше'}}_nvC.set(n,{d:W.day,w:W,v});return v}
+function nvTo0(n){const t=n.t,g=W.pv?nwAt(n):null;
+ if(/^Штаб|^Наступ буксує|^Наступ почався|^Перший рубіж|^Просуваємося|^Генерали почали/.test(t)){const m=(W.mo||[]).find(m=>m.c==W.me&&m.st!='end'&&nvHas(t,moNm(m)));if(m)return{a:'mop:'+m.i,l:m.st=='dec'?'Вирішити':'Відкрити задачу'}}
+ if(/^Ворог перерізав|^Кільце розірвано/.test(t)&&!g)return{s:['army','gs'],l:'Генштаб'};
+ if(g&&(['town','sea','obj','hit'].includes(g.k)||g.k=='bld'&&/Удар|Знищено|Пошкоджено|Загинули|Об’єкт/.test(t)))return{g:1,l:'Показати на карті'};
+ if(g&&g.k=='bld')return{a:'nvb:'+g.o,l:'Відкрити об’єкт'};
+ const R=NVR.find(r=>r[0].test(t)),f=n.c&&n.c!=W.me&&C(n.c)?n.c:null;
+ // новина про іншу країну, яка нас не стосується, веде до неї
+ const our=!f||/\b(ви|вас|вам|ваш\S*|нам|наш\S*)\b/i.test(t)||/(^|[^а-яіїєґ])(ви|вас|вам|ваш[а-яіїєґ]*|нам|наш[а-яіїєґ]*)(?![а-яіїєґ])/i.test(t)||t.includes(N(W.me));
+ if(R&&R[1]!='card'){if(R[2]=='war'&&warsWith(W.me).some(w=>!f||sideOf(w,f)))return{s:['army','war'],l:'Мої війни'};if(R[2]=='war')return f?{a:'card:'+f,l:N(f)}:{s:['world','wars'],l:'Війни'};
+  if(R[2]=='bloc'){const k=Object.keys(W.bl||{}).filter(k=>BL(k)&&nvHas(t,BL(k).n)).sort((a,b)=>BL(b).n.length-BL(a).n.length)[0];if(k)return{a:'bloc:'+k,l:BL(k).n}}
+  const own=R[1]=='state'||R[1]=='money'||R[1]=='law'||['en','ld','tre','sn','rf','glob','bloc'].includes(R[2])?our:1;
+  if(own||['ld','glob'].includes(R[2]))if(!(W.op&&R[1]=='state'))return{s:[R[1],R[2]],l:R[3],h:R[4]}}
+ if(g)return{g:1,l:'Показати на карті'};
+ {const k=Object.keys(W.bl||{}).filter(k=>BL(k)&&BL(k).n.length>3&&nvHas(t,BL(k).n)).sort((a,b)=>BL(b).n.length-BL(a).n.length)[0];if(k)return{a:'bloc:'+k,l:BL(k).n}}
+ const q=f||alive().find(a=>a!=W.me&&nvHas(t,N(a)));if(q)return{a:'card:'+q,l:N(q)};
+ if(/^Парламент/.test(t))return{s:['state','par'],l:'Парламент'};
+ if(/арм|[Нн]аступ|Рейд|[Вв]орог|Штурм|Операці|війн|бомб|ракет|удар/i.test(t))return{s:['army',spFoes(W.me).length&&!W.op?'gs':'force'],l:'Армія'};
+ return{s:['state','main'],l:'Огляд держави'}}
+// прокрутити до рядка, про який ішлося
+function nvHl(n,h){const b=$('sbody'),t=n.t;let e=null;if(h&&h[0]=='.')e=b.querySelector(h);if(!e){const W0=[...(t.match(/«([^»]+)»/g)||[]).map(s=>s.slice(1,-1)),...t.replace(/«|»/g,'').split(/[:.,(]/).map(s=>s.trim())].filter(s=>s.length>3&&!/^\d/.test(s)).sort((a,b)=>b.length-a.length);const E=[...b.querySelectorAll('.li,.pzc,.ofr,details,h3,h2')];for(const s of W0){const x=s.toLowerCase();e=E.find(q=>q.textContent.toLowerCase().includes(x));if(e)break}if(!e&&h)e=E.find(q=>q.textContent.includes(h))}
+ if(!e)return;const r=e.getBoundingClientRect(),c=b.getBoundingClientRect();b.scrollTop+=r.top-c.top-70;e.classList.add('nwhl');setTimeout(()=>e.classList.remove('nwhl'),3200)}
+const nwL=()=>W.news.map((n,j)=>{const v=nvTo(n);return li((n.i==2?'<span class="b">Терміново.</span> ':'')+esc(n.t),dstr(n.d)+' · <span class="nwm">'+esc(v.l)+'</span>',ic('go'),'nwo:'+j)}).join('');
+Object.assign(OA,{nvb(i){S.ob=+i;S.tab='obj';sheet()},nwo(j){const n=W.news[+j];if(!n)return;const v=nvTo(n);S.nwy=S.tab=='news'?$('sbody').scrollTop:0;if(v.g)return OA.nwg(j);if(v.a){const p=v.a.split(':');S.back='news';(OA[p[0]]||A[p[0]])(...p.slice(1));if(S.tab!='news'){S.back='news';sheet(1)}return}
+ if(v.s){if(v.s[1]=='force')S.pz=null;S.tab=v.s[0];S.sub[v.s[0]]=v.s[1];S.back='news';sheet();nvHl(n,v.h)}}});
 const LORD=['Економіка','Гроші громадян','Праця','Сім’я й рівність','Діти й школа','Здоров’я','Суспільство','Права людей','Цифрове життя','Довкілля','Держава','Устрій','Органи','Антикорупція','Оборона'];
 const effL=l=>{const G=Object.fromEntries(GROUPS.map(g=>[g[0],g[1]])),e=l.e,p=P(),R=[];Object.entries(e.a||{}).filter(x=>Math.abs(x[1])>=1).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,4).forEach(([g,v])=>R.push(`<span class="${v>0?'g':'b'}">${G[g]} ${v>0?'+':'−'}</span>`));const m=(e.rev||0)-(e.x||0);if(m)R.push(`<span class="${m>0?'g':'b'}">казна ${m>0?'+':'−'}${fm(Math.abs(m)*p.gdp)} на рік</span>`);if(e.cash)R.push(`<span class="g">разово +${fm(e.cash*p.gdp)}</span>`);if(e.g)R.push(`<span class="${e.g>0?'g':'b'}">зростання ${sg(e.g,2)}%</span>`);if(e.i)R.push(`<span class="${e.i<0?'g':'b'}">ціни ${sg(e.i)}%</span>`);if(e.u)R.push(`<span class="${e.u<0?'g':'b'}">безробіття ${sg(e.u)}%</span>`);if(e.cor)R.push(`<span class="${e.cor<0?'g':'b'}">корупція ${sg(e.cor,0)}</span>`);if(e.st)R.push(`<span class="${e.st>0?'g':'b'}">стабільність ${sg(e.st,0)}</span>`);for(const k in e.q||{})R.push(`<span class="${e.q[k]>0?'g':'b'}">${SPEND.find(s=>s[0]==k)[1].toLowerCase()} ${sg(e.q[k],0)}</span>`);return R.join(', ')};
 // досьє країни
@@ -901,7 +979,7 @@ function card(a){const c=C(a),s=ST[a],o=c.own,me=a==W.me,r=me?0:rel(a,W.me),w=wa
 const bpage=k=>orgPage(k);
 // листок знизу
 function sheet(keep){document.body.dataset.sh=S.tab||!W?1:'';if(S.tab&&!keep)while($('toasts').children.length>1)$('toasts').lastChild.remove();const el=$('sheet'),b=$('sbody'),y=b.scrollTop;let r;if(S.tab=='card')r=card(S.c);else if(S.tab=='bloc')r=bpage(S.b);else if(S.tab=='meet')r=meetPage();else if(S.tab=='plan')r=[BK[S.pl.k][0],planPage()];else if(S.tab=='obj'){const o=(W.bd||[]).find(x=>x.i==S.ob);if(!o){S.tab='money';S.back=null;sheet();return}r=objPage(o)}else if(S.tab=='reg')r=regPage(S.rg);else if(S.tab=='cnc')r=cnPage();else if(S.tab=='scs')r=scPage();else if(S.tab=='rqp')r=reqPage();else if(S.tab=='mis')r=moPage();else if(S.tab=='fgn')r=['Іноземці в армії',fgPage()];else if(S.tab=='ugi')r=['Підпілля',ugOne(S.ugi)];else if(S.tab=='tgt')r=tgPage();else if(S.tab=='dfn')r=dfPage(S.dfi);else if(S.tab=='lnd')r=['Історична земля',ldOne(S.ldk)];else if(S.tab=='crz')r=['Доля краю',czOne(S.czk)];else if(S.tab=='regs')r=['Області',`<p>Спершу ті, де людям найважче.</p>`+(mineS()||provsOf(W.me)).map(i=>[i,needAv(need(i))]).sort((a,b)=>a[1]-b[1]).map(([i,v])=>li(pnm(i),'Бракує: '+lowN(i).slice(0,2).map(x=>x[1].toLowerCase()).join(', ')+bar(v,tone5(v)),`<b>${Math.round(v)}%</b>`,'reg:'+i)).join('')];else if(S.tab=='ivp'){const v=(W.io||[]).find(x=>x.i==S.iv.i);if(!v){S.tab='money';S.back=null;sheet();return}r=ivPage(v)}else if(S.tab=='conf')r=confPage();else if(S.tab=='net')r=netPage();else if(PAGE[S.tab])r=PAGE[S.tab]();else{el.hidden=true;if(!W){start();return}$('tools').hidden=$('legend').hidden=false;dock();cmd();return}
- el.hidden=false;el.className=S.tab=='card'||S.tab=='obj'?'half':W?'':'start';$('cmd').hidden=true;$('legend').hidden=true;$('tools').hidden=innerWidth<900;$('shead').innerHTML=(S.back&&['card','bloc','meet','plan','obj','reg','regs','ivp','cnc','dfn','lnd','crz','scs','tgt','ugi','fgn','rqp','mis'].includes(S.tab)?`<button class="x" data-a="back" aria-label="Назад">${ic('back')}</button>`:'')+`<h2>${r[0]}</h2>${W&&MPG[S.tab]?`<button class="x" data-a="mapg:${S.tab}" aria-label="Показати на карті">${ic('lay')}</button>`:''}${pinf()?`<button class="x" data-a="pin" aria-label="Пояснення сторінки" aria-pressed="${S.pi==S.tab}"><b class="inf ${S.pi==S.tab?'on':''}" style="margin:0">i</b></button>`:''}<button class="x" data-a="close" aria-label="Закрити">${ic('x')}</button>`;const fo=document.activeElement&&document.activeElement.id;if(keep&&['fq','bn','nn','nc','nm','ln'].includes(fo)&&!S.force)return;b.innerHTML=(S.pi==S.tab&&pinf()?`<p class="ix">${pinf()}</p>`:'')+r[1];deco(b,S.tab+(S.sub[S.tab]||''));refFix(b);b.scrollTop=keep?y:0;b.querySelectorAll('.tabs').forEach(t=>{const o=t.querySelector('.on');if(o&&o.offsetLeft+o.offsetWidth>t.clientWidth)t.scrollLeft=o.offsetLeft-t.offsetLeft-60});W&&dock()}
+ el.hidden=false;el.className=S.tab=='card'||S.tab=='obj'?'half':W?'':'start';$('cmd').hidden=true;$('legend').hidden=true;$('tools').hidden=innerWidth<900;$('shead').innerHTML=(S.back&&['card','bloc','meet','plan','obj','reg','regs','ivp','cnc','dfn','lnd','crz','scs','tgt','ugi','fgn','rqp','mis'].includes(S.tab)||S.back=='news'&&S.tab!='news'?`<button class="x" data-a="back" aria-label="Назад">${ic('back')}</button>`:'')+`<h2>${r[0]}</h2>${W&&MPG[S.tab]?`<button class="x" data-a="mapg:${S.tab}" aria-label="Показати на карті">${ic('lay')}</button>`:''}${pinf()?`<button class="x" data-a="pin" aria-label="Пояснення сторінки" aria-pressed="${S.pi==S.tab}"><b class="inf ${S.pi==S.tab?'on':''}" style="margin:0">i</b></button>`:''}<button class="x" data-a="close" aria-label="Закрити">${ic('x')}</button>`;const fo=document.activeElement&&document.activeElement.id;if(keep&&['fq','bn','nn','nc','nm','ln'].includes(fo)&&!S.force)return;b.innerHTML=(S.pi==S.tab&&pinf()?`<p class="ix">${pinf()}</p>`:'')+r[1];deco(b,S.tab+(S.sub[S.tab]||''));refFix(b);b.scrollTop=keep?y:0;b.querySelectorAll('.tabs').forEach(t=>{const o=t.querySelector('.on');if(o&&o.offsetLeft+o.offsetWidth>t.clientWidth)t.scrollLeft=o.offsetLeft-t.offsetLeft-60});W&&dock()}
 const fitUI=()=>{const r=document.documentElement.style;r.setProperty('--hh',$('hud').offsetHeight+'px');r.setProperty('--dh',$('dock').offsetHeight+'px')};addEventListener('resize',()=>setTimeout(fitUI,50));
 const after=()=>{hud();sheet(1);tools();cmd();draw();S.need&&pump()};
 const ro=()=>W.op?'<p class="adv w" style="cursor:default">Ви в опозиції. Рішення ухвалює уряд, тут можна лише дивитися.</p>':'';
@@ -1033,7 +1111,7 @@ const OA_sub=(t,k)=>{S.back=null;S.tab=t;S.sub[t]=k;sheet()};
 const MPG={state:['pol','dem'],money:['eco','fab'],laws:['pol','form'],world:['rel','me'],army:['mil','pow']};
 Object.assign(OA,{mode(){if(S.tab){S.tab=null;S.back=null;M.sel=null}M.po=M.po?0:1;S.mex=0;M.fl=null;M.pv=null;M.lp=null;M.unit=null;if(!M.po)M.sel=null;const ph=M.ph||0;M.ph=0;sheet();tools();if(M.po){M.ph=$('legend').offsetHeight/2.2;M.y+=M.ph/M.z}else M.y-=ph/M.z;clampV();draw()},mth(k){M.pv=M.pv&&C(M.pv)?M.pv:null;S.mex=0;mapSet(k);mRe()},msb(k){mapSet(null,k);mRe()},mrk(k){M.rk=k||'all';mRe()},mhf(k){M.hf=k||'';mRe()},mnd(k){M.nd=k;mRe()},mbl(k){M.bloc=k;mRe()},mex(){S.mex=S.mex?0:1;tools()},mxo(k){M.ex[k]=M.ex[k]?0:1;mRe()},mls(){if(M.th=='res'){M.po=0;A.rk(RESC[M.rk]?M.rk:'');return}mapList()},mcd(a){shut();A.card(a)},mapg(t){const q=MPG[t];mapSet(q[0],M.sb[q[0]]||q[1]);M.po=1;S.mex=0;M.pv=W.me;M.lp=null;mRe()},
  lyr(k,a){M.rk=k||'all';mapSet('res');mRe();if(a)flyTo(a)},lyo(k){k=='en'?mapSet('en','st'):mapSet('way',k);mRe();flyTo(W.me)},lyn(k){shut();M.nd=k||'all';mapSet('ppl','need');mRe();flyTo(W.me)},lyo2(k,a){k=='en'?mapSet('en','st'):mapSet('way',k);M.sel=null;mRe();flyTo(a)},lyc(){M.ex={};mRe()},bmap(k){shut();M.bloc=k;mapSet('rel','bloc');mRe()},infx(){M.inf=M.inf?0:1;opt();tools();draw()},rlf(){M.relief=M.relief?0:1;opt();tools();draw()},wtr(){M.water=M.water?0:1;opt();tools();draw()}});
-const A={...OA,tab:k=>open(k),close(){S.tab=null;M.sel=null;S.back=null;sheet();draw()},back(){S.tab=S.back;S.back=null;M.sel=null;sheet();draw()},sub(t,k){S.back=null;S.tab=t;S.sub[t]=k;sheet()},speed(i){if(W&&W.hot)return;if(NET.on&&NET.play&&!NET.host){netSend({t:'spd',v:+i});toast('Швидкість змінює господар гри.');return}S.sp=+i;NET.sp=+i;if(W.ev)pump();dock()},
+const A={...OA,tab:k=>open(k),close(){S.tab=null;M.sel=null;S.back=null;sheet();draw()},back(){S.tab=S.back;S.back=null;M.sel=null;sheet();if(S.tab=='news')$('sbody').scrollTop=S.nwy||0;draw()},sub(t,k){if(S.back!='news')S.back=null;S.tab=t;S.sub[t]=k;sheet()},speed(i){if(W&&W.hot)return;if(NET.on&&NET.play&&!NET.host){netSend({t:'spd',v:+i});toast('Швидкість змінює господар гри.');return}S.sp=+i;NET.sp=+i;if(W.ev)pump();dock()},
  home(){flyTo(W.me)},
 
  theme(){S.theme=S.theme=='n'?'d':'n';opt();theme();after()},snd(){S.snd=S.snd?0:1;opt();after()},shut,yes(){const f=cb;cb=null;shut();f&&f()},

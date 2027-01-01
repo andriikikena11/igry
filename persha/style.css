@@ -158,3 +158,5 @@ body[data-mp="1"] #toasts{top:calc(var(--hh,103px) + 10px);bottom:auto}
 .rtb{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:8px 0}.rtb>div{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;padding:9px 10px;gap:6px;border-top:1px solid var(--line);font-size:15px}.rtb>div:first-child{border-top:0}.rtb .rh{font-size:13px;color:var(--mut)}.rtb .on{background:var(--bg);font-weight:700}
 .nwh{display:flex;gap:6px;align-items:center}.nwh>div{flex:1;min-width:0}.nwh .btn{flex:0 0 44px;min-width:44px;min-height:44px}#cmd .nwh+p{margin:4px 0 0;font-size:15px}.nwm{color:var(--acc);font-weight:700}.toast .tgo{text-decoration:underline;white-space:nowrap}
 #cmd .nwr>.btn{flex:1 1 98px;font-size:15px;padding:4px 5px;hyphens:none}
+
+.nwhl{animation:nwhl 3s ease-out;border-radius:12px}@keyframes nwhl{0%,55%{box-shadow:0 0 0 4px var(--acc)}100%{box-shadow:0 0 0 4px transparent}}@media(prefers-reduced-motion:reduce){.nwhl{animation:none;box-shadow:0 0 0 3px var(--acc)}}
